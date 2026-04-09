@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日历卡片生成器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&family=Montserrat:wght@300;400;500;600&family=Noto+Serif+SC:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=Ma+Shan+Zheng&family=ZCOOL+KuaiLe&family=Liu+Jian+Mao+Cao&family=Dancing+Script:wght@400;600;700&family=Pacifico&family=Sacramento&family=Great+Vibes&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* ── Reset & Variables ─────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f0ede8;
+  --sidebar:#ffffff;
+  --border:#e8e4dd;
+  --border-hover:#c9a96e;
+  --text:#1c1a17;
+  --text-muted:#7a7068;
+  --text-light:#b0a898;
+  --section:#f8f5f0;
+  --gold:#c9a96e;
+  --gold-dark:#a07840;
+  --gold-glow:rgba(201,169,110,0.35);
+  --shadow:0 24px 64px rgba(0,0,0,0.12),0 4px 16px rgba(0,0,0,0.06);
+  --transition:0.18s ease;
+}
+[data-theme=dark]{
+  --bg:#141210;
+  --sidebar:#1e1b18;
+  --border:#2e2a25;
+  --section:#19160f;
+  --text:#f0ece4;
+  --text-muted:#9a9088;
+  --text-light:#5a5248;
+  --shadow:0 24px 64px rgba(0,0,0,0.5),0 4px 16px rgba(0,0,0,0.3);
+}
+
+html,body{height:100%;overflow:hidden}
+body{font-family:'Inter','Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;font-size:14px;line-height:1.5}
+
+/* ── Header ───────────────────────────────── */
+.hdr{background:var(--sidebar);border-bottom:1px solid var(--border);padding:11px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:50}
+.logo{font-family:'Playfair Display',serif;font-size:17px;font-weight:600;letter-spacing:0.04em}
+.logo em{color:var(--gold);font-style:normal}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.hdr-sub{font-size:11px;color:var(--text-light);letter-spacing:0.08em}
+.icon-btn{width:34px;height:34px;border:1px solid var(--border);border-radius:8px;background:var(--section);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition);color:var(--text-muted)}
+.icon-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ── App Layout ───────────────────────────── */
+.app{flex:1;display:flex;overflow:hidden}
+
+/* ── Preview ──────────────────────────────── */
+.preview{flex:1;display:flex;align-items:center;justify-content:center;padding:32px;overflow:auto;position:relative;background:var(--bg)}
+.preview::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,var(--border) 1px,transparent 1px);background-size:22px 22px;opacity:0.6;pointer-events:none}
+.preview::-webkit-scrollbar{width:6px;height:6px}
+.preview::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ── Sidebar ──────────────────────────────── */
+.sidebar{width:300px;flex-shrink:0;background:var(--sidebar);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.sec{padding:16px 18px;border-bottom:1px solid var(--border)}
+.sec:last-child{border-bottom:none}
+.sec-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.14em;color:var(--text-light);margin-bottom:12px}
+
+/* ── Layout Tabs ──────────────────────────── */
+.layout-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.ltab{padding:10px 5px 8px;border:1.5px solid var(--border);border-radius:8px;background:none;cursor:pointer;color:var(--text-muted);text-align:center;transition:var(--transition);display:flex;flex-direction:column;align-items:center;gap:6px}
+.ltab:hover{border-color:var(--gold);color:var(--text)}
+.ltab.on{border-color:var(--gold);background:var(--gold);color:#fff}
+.ltab-lbl{font-size:11px;font-weight:500}
+
+/* ── Form Controls ────────────────────────── */
+.row{display:flex;gap:8px;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.fg{flex:1;display:flex;flex-direction:column;gap:5px}
+.lbl{font-size:11px;color:var(--text-muted);font-weight:500}
+select,.inp{width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;background:var(--section);color:var(--text);font-size:12px;font-family:inherit;cursor:pointer;outline:none;transition:border-color var(--transition)}
+select:focus,.inp:focus{border-color:var(--gold)}
+select:hover,.inp:hover{border-color:var(--border-hover)}
+
+/* ── Slider ───────────────────────────────── */
+.sldr{margin-bottom:11px}
+.sldr:last-child{margin-bottom:0}
+.sldr-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.sldr-lbl{font-size:11px;color:var(--text-muted);font-weight:500}
+.sldr-val{font-size:11px;color:var(--gold);font-weight:600;min-width:34px;text-align:right}
+input[type=range]{width:100%;height:3px;-webkit-appearance:none;background:var(--border);border-radius:2px;cursor:pointer;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--gold);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.2)}
+
+/* ── Toggle ───────────────────────────────── */
+.tog-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tog-row:last-child{margin-bottom:0}
+.tog-lbl{font-size:12px;color:var(--text)}
+.sw{position:relative;width:38px;height:21px}
+.sw input{opacity:0;width:0;height:0}
+.sw-sl{position:absolute;inset:0;background:var(--border);border-radius:11px;cursor:pointer;transition:0.2s}
+.sw-sl::before{content:'';position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:0.2s}
+.sw input:checked+.sw-sl{background:var(--gold)}
+.sw input:checked+.sw-sl::before{transform:translateX(17px)}
+
+/* ── Style Radio ──────────────────────────── */
+.radio-row{display:flex;gap:7px;margin-bottom:10px}
+.radio-opt{flex:1;position:relative}
+.radio-opt input{display:none}
+.radio-opt label{display:block;padding:8px 6px;border:1.5px solid var(--border);border-radius:7px;cursor:pointer;text-align:center;font-size:11px;color:var(--text-muted);transition:var(--transition)}
+.radio-opt input:checked+label,.radio-opt label:hover{border-color:var(--gold);color:var(--gold);background:rgba(201,169,110,0.07)}
+
+/* ── Align Buttons ────────────────────────── */
+.aligns{display:flex;gap:5px}
+.abtn{flex:1;height:30px;border:1.5px solid var(--border);border-radius:6px;background:none;cursor:pointer;color:var(--text-muted);transition:var(--transition);display:flex;align-items:center;justify-content:center}
+.abtn:hover,.abtn.on{border-color:var(--gold);color:var(--gold)}
+
+/* ── Gallery ──────────────────────────────── */
+.gallery{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:10px}
+.gitem{aspect-ratio:1;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:var(--transition);position:relative;overflow:hidden}
+.gitem.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-glow)}
+.gitem:hover{transform:scale(1.06)}
+.gitem-tip{position:absolute;inset-x:0;bottom:0;background:rgba(0,0,0,0.55);color:#fff;font-size:9px;text-align:center;padding:2px;opacity:0;transition:var(--transition)}
+.gitem:hover .gitem-tip{opacity:1}
+.upload-btn{width:100%;padding:9px;border:1.5px dashed var(--border);border-radius:7px;background:none;cursor:pointer;color:var(--text-muted);font-size:12px;font-family:inherit;transition:var(--transition);display:flex;align-items:center;justify-content:center;gap:7px}
+.upload-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ── Color Row ────────────────────────────── */
+.color-row{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.color-row:last-child{margin-bottom:0}
+.cpick{width:34px;height:30px;border:1.5px solid var(--border);border-radius:6px;cursor:pointer;padding:2px;background:transparent}
+
+/* ── Sub Controls ─────────────────────────── */
+.sub{display:none}
+.sub.on{display:block}
+
+/* ── 9-point Position Grid ────────────────── */
+.pos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px;aspect-ratio:3/1.2}
+.pbtn{border:1.5px solid var(--border);border-radius:5px;background:none;cursor:pointer;transition:var(--transition);display:flex;align-items:center;justify-content:center;color:var(--text-light);padding:0}
+.pbtn:hover{border-color:var(--gold);color:var(--gold)}
+.pbtn.on{border-color:var(--gold);background:var(--gold);color:#fff}
+
+/* ── Preset Cards ────────────────────────── */
+.preset-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.preset-card{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--section);transition:var(--transition)}
+.preset-card:hover{border-color:var(--border-hover)}
+.preset-name{font-size:12px;color:var(--text);font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preset-actions{display:flex;gap:5px;flex-shrink:0}
+.pact-btn{padding:4px 8px;border:1px solid var(--border);border-radius:5px;background:none;cursor:pointer;font-size:11px;font-family:inherit;color:var(--text-muted);transition:var(--transition)}
+.pact-btn:hover{border-color:var(--gold);color:var(--gold)}
+.pact-btn.del:hover{border-color:#e05252;color:#e05252}
+.preset-save-row{display:flex;gap:6px}
+.preset-input{flex:1;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;background:var(--section);color:var(--text);font-size:12px;font-family:inherit;outline:none;transition:border-color var(--transition)}
+.preset-input:focus{border-color:var(--gold)}
+.preset-save-btn{padding:7px 12px;background:var(--gold);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;transition:var(--transition);white-space:nowrap}
+.preset-save-btn:hover{background:var(--gold-dark)}
+.reset-img-btn{width:100%;padding:7px;border:1.5px solid var(--border);border-radius:7px;background:none;cursor:pointer;color:var(--text-muted);font-size:11px;font-family:inherit;transition:var(--transition);margin-top:4px}
+.reset-img-btn:hover{border-color:var(--border-hover);color:var(--text)}
+.preset-empty{font-size:11px;color:var(--text-light);text-align:center;padding:10px 0}
+
+/* ── Holiday badge ────────────────────────── */
+.cd-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+.hol-dot{position:absolute;top:0;right:1px;width:4px;height:4px;border-radius:50%;background:#e05252;pointer-events:none}
+
+/* ── Export Button ────────────────────────── */
+.export-btn{width:100%;padding:13px;background:var(--gold);color:#fff;border:none;border-radius:9px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;transition:var(--transition);letter-spacing:0.05em}
+.export-btn:hover{background:var(--gold-dark);transform:translateY(-1px);box-shadow:0 8px 22px var(--gold-glow)}
+.export-btn:active{transform:translateY(0)}
+.export-btn:disabled{opacity:0.6;cursor:not-allowed;transform:none}
+
+/* ══════════════════════════════════════════
+   CARD STYLES
+══════════════════════════════════════════ */
+#card{background:#fff;box-shadow:var(--shadow);position:relative;transition:all 0.3s}
+
+/* image area */
+.ci{position:relative;overflow:hidden;flex-shrink:0}
+.ci-inner{width:100%;height:100%;background-size:cover;background-position:center;transition:filter 0.3s,transform 0.3s}
+
+/* overlay text */
+.ov{position:absolute;pointer-events:none}
+.ov.top{top:14px;left:16px;right:16px}
+.ov.bot{bottom:14px;left:16px;right:16px}
+
+/* calendar body */
+.cal-body{background:#fff;flex-shrink:0}
+.cal-yr{font-size:10px;letter-spacing:0.16em;text-transform:uppercase}
+.cal-mname{line-height:1.1;font-weight:300}
+.cal-men{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;margin-top:3px}
+.divider{height:1px;margin:10px 0}
+
+/* calendar grid */
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px}
+.cwd{text-align:center;padding:3px 0 7px;font-size:10px;font-weight:500;color:#888}
+.cwd:first-child{color:#b83030}
+.cwd:last-child{color:#2060a0}
+.cd{text-align:center;color:#1c1a17;line-height:1;padding:5px 2px;position:relative}
+.cd.sun{color:#b83030}
+.cd.sat{color:#2060a0}
+.cd.empty{visibility:hidden}
+
+/* grid-style calendar */
+.cal-grid-s .cd{border:0.5px solid #ece8e2;min-height:34px;align-items:flex-start;justify-content:flex-end;padding:3px 4px;display:flex;font-size:10px}
+.cal-grid-s .cwd{border:0.5px solid #ece8e2;background:#f8f5f0;padding:4px 0}
+
+/* year mini calendar */
+.months-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px}
+.mblock{background:#fff;padding:11px 9px}
+.mbhd{font-size:9px;font-weight:600;letter-spacing:0.08em;margin-bottom:5px;display:flex;gap:4px;align-items:baseline}
+.mbhd .mn{font-size:11px;font-weight:700}
+.mini-g{display:grid;grid-template-columns:repeat(7,1fr);gap:0}
+.mwd{text-align:center;font-size:6.5px;color:#aaa;padding-bottom:2px}
+.mwd:first-child{color:#d44}
+.md{text-align:center;font-size:7.5px;color:#333;padding:1.5px 0;position:relative}
+.md.sun{color:#d44}
+.md .mhd{position:absolute;top:0;right:1px;width:3px;height:3px;border-radius:50%;background:#e05252}
+
+/* card layouts */
+.mode-top{display:flex;flex-direction:column}
+.mode-left{display:flex;flex-direction:row}
+.mode-year{display:flex;flex-direction:column}
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header class="hdr">
+  <div class="logo"><em>日历</em>卡片生成器</div>
+  <div class="hdr-right">
+    <span class="hdr-sub">设计 · 打印 · 珍藏</span>
+    <button class="icon-btn" onclick="toggleTheme()" title="切换主题">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="theme-icon">
+        <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<!-- ── App ── -->
+<div class="app">
+
+  <!-- Preview -->
+  <div class="preview" id="preview-area">
+    <div id="card"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <!-- 排版布局 -->
+    <div class="sec">
+      <div class="sec-title">排版布局</div>
+      <div class="layout-tabs">
+        <button class="ltab on" id="tab-top" onclick="setMode('top')">
+          <div style="display:flex;flex-direction:column;gap:2px;align-items:center">
+            <div style="width:30px;height:14px;background:var(--gold);border-radius:2px;opacity:0.85"></div>
+            <div style="width:30px;height:11px;background:var(--border);border-radius:2px"></div>
+          </div>
+          <span class="ltab-lbl">上图下历</span>
+        </button>
+        <button class="ltab" id="tab-left" onclick="setMode('left')">
+          <div style="display:flex;flex-direction:row;gap:3px;align-items:center;height:26px">
+            <div style="width:13px;height:22px;background:var(--gold);border-radius:2px;opacity:0.85"></div>
+            <div style="width:13px;height:22px;background:var(--border);border-radius:2px"></div>
+          </div>
+          <span class="ltab-lbl">左图右历</span>
+        </button>
+        <button class="ltab" id="tab-year" onclick="setMode('year')">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:30px">
+            <div style="height:5px;background:var(--border);border-radius:1px"></div><div style="height:5px;background:var(--border);border-radius:1px"></div><div style="height:5px;background:var(--border);border-radius:1px"></div><div style="height:5px;background:var(--border);border-radius:1px"></div>
+            <div style="height:5px;background:var(--border);border-radius:1px"></div><div style="height:5px;background:var(--border);border-radius:1px"></div><div style="height:5px;background:var(--border);border-radius:1px"></div><div style="height:5px;background:var(--border);border-radius:1px"></div>
+          </div>
+          <span class="ltab-lbl">年历</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 日期 & 尺寸 -->
+    <div class="sec">
+      <div class="sec-title">日期 &amp; 尺寸</div>
+      <div class="row">
+        <div class="fg">
+          <label class="lbl">年份</label>
+          <select id="s-year" onchange="render()"></select>
+        </div>
+        <div class="fg" id="month-fg">
+          <label class="lbl">月份</label>
+          <select id="s-month" onchange="render()"></select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="fg" id="size-fg">
+          <label class="lbl">卡片尺寸</label>
+          <select id="s-size" onchange="render()">
+            <option value="4x6">4×6 寸（竖版）</option>
+            <option value="5x7">5×7 寸（竖版）</option>
+            <option value="a5">A5 竖版</option>
+            <option value="a4">A4 竖版</option>
+            <option value="sq">正方形</option>
+            <option value="land-4x6">4×6 寸（横版）</option>
+            <option value="land-5x7">5×7 寸（横版）</option>
+          </select>
+        </div>
+      </div>
+      <!-- 卡片留白 -->
+      <div class="sldr" style="margin-top:6px">
+        <div class="sldr-hd"><span class="sldr-lbl">边框留白</span><span class="sldr-val" id="v-pad">0px</span></div>
+        <input type="range" id="r-pad" min="0" max="48" value="0" oninput="render()">
+      </div>
+      <div class="color-row" style="margin-top:4px">
+        <input type="color" class="cpick" id="c-pad" value="#ffffff" oninput="render()">
+        <span class="lbl">留白颜色</span>
+      </div>
+      <!-- 卡片形状 -->
+      <div style="margin-top:10px">
+        <label class="lbl" style="display:block;margin-bottom:6px">卡片形状</label>
+        <div class="radio-row" style="margin-bottom:0">
+          <div class="radio-opt">
+            <input type="radio" name="card-shape" id="csh-rounded" value="rounded" checked onchange="render()">
+            <label for="csh-rounded">圆角</label>
+          </div>
+          <div class="radio-opt">
+            <input type="radio" name="card-shape" id="csh-sharp" value="sharp" onchange="render()">
+            <label for="csh-sharp">直角</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图片来源 -->
+    <div class="sec">
+      <div class="sec-title">图片来源</div>
+      <input type="file" id="file-input" accept="image/*" style="display:none" onchange="onUpload(event)">
+      <button class="upload-btn" onclick="document.getElementById('file-input').click()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        上传本地图片
+      </button>
+    </div>
+
+    <!-- 图片调整 -->
+    <div class="sec">
+      <div class="sec-title">图片调整</div>
+      <div class="sldr">
+        <div class="sldr-hd"><span class="sldr-lbl">亮度</span><span class="sldr-val" id="v-br">100%</span></div>
+        <input type="range" id="r-br" min="40" max="160" value="100" oninput="onSlider('br')">
+      </div>
+      <div class="sldr">
+        <div class="sldr-hd"><span class="sldr-lbl">对比度</span><span class="sldr-val" id="v-ct">100%</span></div>
+        <input type="range" id="r-ct" min="40" max="160" value="100" oninput="onSlider('ct')">
+      </div>
+      <div class="sldr">
+        <div class="sldr-hd"><span class="sldr-lbl">饱和度</span><span class="sldr-val" id="v-st">100%</span></div>
+        <input type="range" id="r-st" min="0" max="200" value="100" oninput="onSlider('st')">
+      </div>
+      <div class="sldr">
+        <div class="sldr-hd"><span class="sldr-lbl">缩放</span><span class="sldr-val" id="v-zm">100%</span></div>
+        <input type="range" id="r-zm" min="80" max="200" value="100" oninput="onSlider('zm')">
+      </div>
+      <div class="sldr">
+        <div class="sldr-hd"><span class="sldr-lbl">水平位移</span><span class="sldr-val" id="v-ix">0%</span></div>
+        <input type="range" id="r-ix" min="-50" max="50" value="0" oninput="onSlider('ix')">
+      </div>
+      <div class="sldr">
+        <div class="sldr-hd"><span class="sldr-lbl">垂直位移</span><span class="sldr-val" id="v-iy">0%</span></div>
+        <input type="range" id="r-iy" min="-50" max="50" value="0" oninput="onSlider('iy')">
+      </div>
+      <button class="reset-img-btn" onclick="resetImgAdj()">↺ 重置图片参数</button>
+    </div>
+
+    <!-- 样式预设 -->
+    <div class="sec">
+      <div class="sec-title">样式预设</div>
+      <div style="font-size:11px;color:var(--text-light);margin-bottom:10px;line-height:1.6">保存排版、字体、颜色等视觉设定，不含图片。每月换图后一键还原整套风格。</div>
+      <div class="preset-list" id="preset-list"></div>
+      <div class="preset-save-row">
+        <input type="text" class="preset-input" id="preset-name" placeholder="为当前样式命名…" maxlength="20">
+        <button class="preset-save-btn" onclick="savePreset()">保存</button>
+      </div>
+    </div>
+
+    <!-- 日历样式 -->
+    <div class="sec">
+      <div class="sec-title">日历样式</div>
+      <div class="radio-row" id="cal-style-wrap">
+        <div class="radio-opt">
+          <input type="radio" name="cs" id="cs-min" value="minimal" checked onchange="render()">
+          <label for="cs-min">简洁型</label>
+        </div>
+        <div class="radio-opt">
+          <input type="radio" name="cs" id="cs-grid" value="grid" onchange="render()">
+          <label for="cs-grid">方格型</label>
+        </div>
+      </div>
+
+      <!-- 标题排版（年历隐藏） -->
+      <div id="align-row">
+        <label class="lbl" style="display:block;margin-bottom:6px">标题对齐</label>
+        <div class="aligns" style="margin-bottom:10px">
+          <button class="abtn on" id="al-left" onclick="setAlign('left',this)" title="左对齐">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+          </button>
+          <button class="abtn" id="al-center" onclick="setAlign('center',this)" title="居中">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+          </button>
+          <button class="abtn" id="al-right" onclick="setAlign('right',this)" title="右对齐">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
+
+        <label class="lbl" style="display:block;margin-bottom:6px">标题排版布局</label>
+        <select id="s-hdr-layout" onchange="render()" style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;background:var(--section);color:var(--text);font-size:12px;font-family:inherit;cursor:pointer;outline:none;margin-bottom:10px">
+          <option value="v-classic">竖排：年份 / 中文 / 英文</option>
+          <option value="v-num-cn">竖排：年份 / 数字 / 中文</option>
+          <option value="v-cn-en">竖排：中文 / 英文（无年份）</option>
+          <option value="v-cn-only">竖排：仅中文月名</option>
+          <option value="v-en-only">竖排：仅英文月名</option>
+          <option value="v-num-only">竖排：仅数字月份</option>
+          <option value="h-num-r">横排：中文+英文（左）· 大数字（右）</option>
+          <option value="h-num-l">横排：大数字（左）· 中文+英文（右）</option>
+          <option value="h-yr-num">横排：年份+中文（左）· 大数字（右）</option>
+        </select>
+
+        <!-- 标题中年份的独立控制 -->
+        <div class="tog-row">
+          <span class="tog-lbl">显示年份</span>
+          <label class="sw"><input type="checkbox" id="hdr-yr-show" checked onchange="render()"><span class="sw-sl"></span></label>
+        </div>
+        <div class="row">
+          <div class="fg">
+            <label class="lbl">年份字体</label>
+            <select id="s-hyr-font" onchange="render()">
+              <option value="">同月份字体</option>
+              <option value="'Playfair Display',serif">Playfair Display</option>
+              <option value="'Cormorant Garamond',serif">Cormorant Garamond</option>
+              <option value="'Montserrat',sans-serif">Montserrat</option>
+              <option value="'Inter',sans-serif">Inter</option>
+              <option value="'Noto Serif SC',serif">思源宋体</option>
+              <option value="'Noto Sans SC',sans-serif">思源黑体</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label class="lbl">年份字号</label>
+            <div style="display:flex;align-items:center;gap:4px">
+              <input type="range" id="r-hyr-sz" min="8" max="28" value="10" oninput="render()" style="flex:1">
+              <span class="sldr-val" id="v-hyr-sz" style="min-width:28px">10px</span>
+            </div>
+          </div>
+        </div>
+        <div class="color-row" style="margin-top:4px">
+          <input type="color" class="cpick" id="c-hyr" value="#c9a96e" oninput="render()">
+          <span class="lbl">年份颜色</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 日历标注 -->
+    <div class="sec">
+      <div class="sec-title">日历标注</div>
+      <div class="radio-row" style="margin-bottom:8px">
+        <div class="radio-opt">
+          <input type="radio" name="cal-ann" id="ann-hol" value="holiday" checked onchange="render()">
+          <label for="ann-hol">节假日</label>
+        </div>
+        <div class="radio-opt">
+          <input type="radio" name="cal-ann" id="ann-lun" value="lunar" onchange="render()">
+          <label for="ann-lun">农历</label>
+        </div>
+        <div class="radio-opt">
+          <input type="radio" name="cal-ann" id="ann-none" value="none" onchange="render()">
+          <label for="ann-none">不显示</label>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text-light);line-height:1.7">
+        节假日：2026–2030 法定节假日红点标注<br>农历：每日传统日期（初一至三十）
+      </div>
+    </div>
+
+    <!-- 字体排印 -->
+    <div class="sec">
+      <div class="sec-title">字体排印</div>
+      <!-- 月份/标题字体 -->
+      <div class="row">
+        <div class="fg">
+          <label class="lbl">月份 / 标题字体</label>
+          <select id="s-font" onchange="render()">
+            <option value="'Playfair Display',serif">Playfair Display</option>
+            <option value="'Cormorant Garamond',serif">Cormorant Garamond</option>
+            <option value="'Montserrat',sans-serif">Montserrat</option>
+            <option value="'Inter',sans-serif">Inter</option>
+            <option value="'Noto Serif SC',serif">思源宋体</option>
+            <option value="'Noto Sans SC',sans-serif">思源黑体</option>
+          </select>
+        </div>
+      </div>
+      <div class="sldr">
+        <div class="sldr-hd"><span class="sldr-lbl">月份字号</span><span class="sldr-val" id="v-ms">30px</span></div>
+        <input type="range" id="r-ms" min="18" max="64" value="30" oninput="render()">
+      </div>
+      <!-- 日期数字字体 -->
+      <div class="row" style="margin-top:4px">
+        <div class="fg">
+          <label class="lbl">日期数字字体</label>
+          <select id="s-day-font" onchange="render()">
+            <option value="">同月份字体</option>
+            <option value="'Playfair Display',serif">Playfair Display</option>
+            <option value="'Cormorant Garamond',serif">Cormorant Garamond</option>
+            <option value="'Montserrat',sans-serif">Montserrat</option>
+            <option value="'Inter',sans-serif">Inter</option>
+            <option value="'Noto Serif SC',serif">思源宋体</option>
+            <option value="'Noto Sans SC',sans-serif">思源黑体</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label class="lbl">字重</label>
+          <select id="s-day-weight" onchange="render()">
+            <option value="300">细体</option>
+            <option value="400" selected>常规</option>
+            <option value="600">加粗</option>
+            <option value="700">粗体</option>
+          </select>
+        </div>
+      </div>
+      <div class="sldr" style="margin-top:4px">
+        <div class="sldr-hd"><span class="sldr-lbl">日期字号</span><span class="sldr-val" id="v-ds">13px</span></div>
+        <input type="range" id="r-ds" min="9" max="22" value="13" oninput="render()">
+      </div>
+      <div class="lbl" style="margin-bottom:7px;margin-top:4px">颜色定制</div>
+      <div class="color-row">
+        <input type="color" class="cpick" id="c-text" value="#1c1a17" oninput="render()">
+        <span class="lbl">日历文字</span>
+      </div>
+      <div class="color-row">
+        <input type="color" class="cpick" id="c-accent" value="#c9a96e" oninput="render()">
+        <span class="lbl">强调色 / 年份</span>
+      </div>
+      <div class="color-row">
+        <input type="color" class="cpick" id="c-bg" value="#ffffff" oninput="render()">
+        <span class="lbl">日历背景</span>
+      </div>
+    </div>
+
+    <!-- 年历专属 -->
+    <div class="sec" id="year-sec" style="display:none">
+      <div class="sec-title">年历 · 年份样式</div>
+      <div class="row">
+        <div class="fg">
+          <label class="lbl">年份字体</label>
+          <select id="s-yr-font" onchange="render()">
+            <option value="'Playfair Display',serif">Playfair Display</option>
+            <option value="'Cormorant Garamond',serif">Cormorant Garamond</option>
+            <option value="'Montserrat',sans-serif">Montserrat</option>
+            <option value="'Inter',sans-serif">Inter</option>
+            <option value="'Noto Serif SC',serif">思源宋体</option>
+            <option value="'Noto Sans SC',sans-serif">思源黑体</option>
+          </select>
+        </div>
+      </div>
+      <div class="sldr">
+        <div class="sldr-hd"><span class="sldr-lbl">年份字号</span><span class="sldr-val" id="v-ys">96px</span></div>
+        <input type="range" id="r-ys" min="48" max="180" value="96" oninput="render()">
+      </div>
+      <div class="color-row" style="margin-top:4px">
+        <input type="color" class="cpick" id="c-yr" value="#1c1a17" oninput="render()">
+        <span class="lbl">年份颜色</span>
+      </div>
+      <div class="tog-row" style="margin-top:8px">
+        <span class="tog-lbl">镂空描边效果</span>
+        <label class="sw"><input type="checkbox" id="yr-outline" onchange="render()"><span class="sw-sl"></span></label>
+      </div>
+      <!-- 年历图片横幅高度 -->
+      <div class="sldr" style="margin-top:10px">
+        <div class="sldr-hd"><span class="sldr-lbl">图片横幅高度</span><span class="sldr-val" id="v-yr-imgh">190px</span></div>
+        <input type="range" id="r-yr-imgh" min="80" max="360" value="190" oninput="render()">
+      </div>
+      <label class="lbl" style="display:block;margin-top:10px;margin-bottom:4px">年份在图片中的位置</label>
+      <div class="pos-grid" id="yr-pos-grid" style="margin-bottom:6px">
+        <button class="pbtn yr-pos-btn" data-pos="tl" onclick="setYrPos('tl',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="2" cy="2" r="1.8" fill="currentColor"/></svg></button>
+        <button class="pbtn yr-pos-btn" data-pos="tc" onclick="setYrPos('tc',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="2" r="1.8" fill="currentColor"/></svg></button>
+        <button class="pbtn yr-pos-btn" data-pos="tr" onclick="setYrPos('tr',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="8" cy="2" r="1.8" fill="currentColor"/></svg></button>
+        <button class="pbtn yr-pos-btn" data-pos="ml" onclick="setYrPos('ml',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="2" cy="5" r="1.8" fill="currentColor"/></svg></button>
+        <button class="pbtn yr-pos-btn on" data-pos="mc" onclick="setYrPos('mc',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="1.8" fill="currentColor"/></svg></button>
+        <button class="pbtn yr-pos-btn" data-pos="mr" onclick="setYrPos('mr',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="8" cy="5" r="1.8" fill="currentColor"/></svg></button>
+        <button class="pbtn yr-pos-btn" data-pos="bl" onclick="setYrPos('bl',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="2" cy="8" r="1.8" fill="currentColor"/></svg></button>
+        <button class="pbtn yr-pos-btn" data-pos="bc" onclick="setYrPos('bc',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="8" r="1.8" fill="currentColor"/></svg></button>
+        <button class="pbtn yr-pos-btn" data-pos="br" onclick="setYrPos('br',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg></button>
+      </div>
+      <label class="lbl" style="display:block;margin-bottom:4px">年份在日历上方的位置</label>
+      <div style="display:flex;gap:4px;margin-bottom:12px">
+        <button class="pbtn yr-pos-btn" data-pos="cal-l" onclick="setYrPos('cal-l',this)" style="flex:1;padding:5px 0;font-size:11px">左</button>
+        <button class="pbtn yr-pos-btn" data-pos="cal-c" onclick="setYrPos('cal-c',this)" style="flex:1;padding:5px 0;font-size:11px">中</button>
+        <button class="pbtn yr-pos-btn" data-pos="cal-r" onclick="setYrPos('cal-r',this)" style="flex:1;padding:5px 0;font-size:11px">右</button>
+      </div>
+      <label class="lbl" style="display:block;margin-bottom:6px">月份标题排版</label>
+      <select id="s-yr-month-layout" onchange="render()" style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;background:var(--section);color:var(--text);font-size:12px;font-family:inherit;cursor:pointer;outline:none;margin-bottom:0">
+        <option value="num-cn">数字 + 中文（01 一月）</option>
+        <option value="num-en">数字 + 英文（01 January）</option>
+        <option value="num-cn-en">数字 + 中文 + 英文</option>
+        <option value="cn-only">仅中文（一月）</option>
+        <option value="en-only">仅英文（January）</option>
+        <option value="num-only">仅数字（01）</option>
+      </select>
+    </div>
+
+    <!-- 文字叠加 -->
+    <div class="sec">
+      <div class="sec-title">文字叠加（可选）</div>
+      <div class="tog-row">
+        <span class="tog-lbl">启用文字叠加</span>
+        <label class="sw"><input type="checkbox" id="ov-on" onchange="toggleOv()"><span class="sw-sl"></span></label>
+      </div>
+      <div class="sub" id="ov-sub">
+        <div class="fg" style="margin-bottom:9px">
+          <label class="lbl">文字内容</label>
+          <input type="text" class="inp" id="ov-text" placeholder="在此输入..." oninput="render()">
+        </div>
+        <!-- 区域选择 -->
+        <label class="lbl" style="display:block;margin-bottom:6px">放置区域</label>
+        <div class="radio-row" style="margin-bottom:10px">
+          <div class="radio-opt">
+            <input type="radio" name="ov-area" id="ova-img" value="img" checked onchange="toggleOvArea()">
+            <label for="ova-img">图片区域</label>
+          </div>
+          <div class="radio-opt">
+            <input type="radio" name="ov-area" id="ova-cal" value="cal" onchange="toggleOvArea()">
+            <label for="ova-cal">日历区域顶部</label>
+          </div>
+        </div>
+        <!-- 文字方向 -->
+        <label class="lbl" style="display:block;margin-bottom:6px">文字排列方向</label>
+        <div class="radio-row" style="margin-bottom:10px">
+          <div class="radio-opt">
+            <input type="radio" name="ov-dir" id="ovd-h" value="h" checked onchange="render()">
+            <label for="ovd-h">横排</label>
+          </div>
+          <div class="radio-opt">
+            <input type="radio" name="ov-dir" id="ovd-v" value="v" onchange="render()">
+            <label for="ovd-v">竖排</label>
+          </div>
+        </div>
+        <!-- 9宫格位置（图片区域时显示） -->
+        <div id="ov-imgpos-wrap">
+          <label class="lbl" style="display:block;margin-bottom:6px">图片内位置</label>
+          <div class="pos-grid" id="ov-pos-grid">
+            <button class="pbtn" data-pos="tl" onclick="setOvPos('tl',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="2" cy="2" r="1.8" fill="currentColor"/></svg></button>
+            <button class="pbtn" data-pos="tc" onclick="setOvPos('tc',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="2" r="1.8" fill="currentColor"/></svg></button>
+            <button class="pbtn" data-pos="tr" onclick="setOvPos('tr',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="8" cy="2" r="1.8" fill="currentColor"/></svg></button>
+            <button class="pbtn" data-pos="ml" onclick="setOvPos('ml',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="2" cy="5" r="1.8" fill="currentColor"/></svg></button>
+            <button class="pbtn" data-pos="mc" onclick="setOvPos('mc',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="1.8" fill="currentColor"/></svg></button>
+            <button class="pbtn" data-pos="mr" onclick="setOvPos('mr',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="8" cy="5" r="1.8" fill="currentColor"/></svg></button>
+            <button class="pbtn on" data-pos="bl" onclick="setOvPos('bl',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="2" cy="8" r="1.8" fill="currentColor"/></svg></button>
+            <button class="pbtn" data-pos="bc" onclick="setOvPos('bc',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="8" r="1.8" fill="currentColor"/></svg></button>
+            <button class="pbtn" data-pos="br" onclick="setOvPos('br',this)"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg></button>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:9px">
+          <div class="fg">
+            <label class="lbl">文字字体</label>
+            <select id="ov-font" onchange="render()">
+              <option value="">同日历字体</option>
+              <option value="'Playfair Display',serif">Playfair Display</option>
+              <option value="'Cormorant Garamond',serif">Cormorant Garamond</option>
+              <option value="'Montserrat',sans-serif">Montserrat</option>
+              <option value="'Inter',sans-serif">Inter</option>
+              <option value="'Noto Serif SC',serif">思源宋体</option>
+              <option value="'Noto Sans SC',sans-serif">思源黑体</option>
+              <option value="'Ma Shan Zheng',cursive">马善正（中文手写）</option>
+              <option value="'ZCOOL KuaiLe',cursive">站酷快乐体</option>
+              <option value="'Liu Jian Mao Cao',cursive">刘建毛草（草书）</option>
+              <option value="'Dancing Script',cursive">Dancing Script</option>
+              <option value="'Pacifico',cursive">Pacifico</option>
+              <option value="'Sacramento',cursive">Sacramento</option>
+              <option value="'Great Vibes',cursive">Great Vibes</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label class="lbl">字号 (px)</label>
+            <input type="number" class="inp" id="ov-sz" value="18" min="10" max="72" oninput="render()">
+          </div>
+        </div>
+        <div class="color-row">
+          <input type="color" class="cpick" id="ov-col" value="#ffffff" oninput="render()">
+          <span class="lbl">文字颜色</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 导出 -->
+    <div class="sec">
+      <div class="sec-title">导出设置</div>
+      <div class="row" style="margin-bottom:14px">
+        <div class="fg">
+          <label class="lbl">导出分辨率</label>
+          <select id="s-scale">
+            <option value="2">2× 标准打印</option>
+            <option value="3">3× 高清打印</option>
+            <option value="4">4× 超清打印</option>
+            <option value="1">1× 网页预览</option>
+          </select>
+        </div>
+      </div>
+      <button class="export-btn" id="export-btn" onclick="doExport()">导出高清图片</button>
+    </div>
+
+  </aside>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════
+   CONSTANTS
+══════════════════════════════════════════════ */
+const ZH_MONTHS = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+const EN_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WEEKDAYS  = ['日','一','二','三','四','五','六'];
+const TODAY = new Date();
+
+/* 卡片尺寸预设 (px, preview scale ~96dpi)
+   竖版：宽度固定，图片高度 ≈ 55% 卡片高度
+   横版：高度固定 */
+const SIZES = {
+  '4x6'     : {w:400, imgH:260, calP:22, mode:'portrait'},
+  '5x7'     : {w:480, imgH:320, calP:26, mode:'portrait'},
+  'a5'      : {w:420, imgH:280, calP:24, mode:'portrait'},
+  'a4'      : {w:500, imgH:330, calP:28, mode:'portrait'},
+  'sq'      : {w:440, imgH:220, calP:24, mode:'portrait'},
+  'land-4x6': {w:560, cardH:373, imgW:52, calP:24, mode:'landscape'},
+  'land-5x7': {w:640, cardH:457, imgW:52, calP:26, mode:'landscape'},
+};
+
+/* 内置图库 */
+const GALLERY_PRESETS = {
+  jianming: {name:'皆明川', bg:`linear-gradient(165deg,#d0dce3 0%,#8faab8 28%,#607d8b 55%,#455a64 78%,#2e3f47 100%)`},
+  sakura  : {name:'樱花',   bg:`radial-gradient(ellipse at 40% 30%,#fff0f5 0%,#ffd6e7 35%,#ffb3d1 60%,#f48fb1 85%,#e4819b 100%)`},
+  autumn  : {name:'秋叶',   bg:`linear-gradient(155deg,#fff3e0 0%,#ffe082 25%,#ffb300 50%,#e65100 72%,#bf360c 100%)`},
+  night   : {name:'夜空',   bg:`radial-gradient(ellipse at 55% 15%,#4a1090 0%,#1a237e 35%,#0d0d2b 65%,#000 100%)`},
+  bamboo  : {name:'墨竹',   bg:`linear-gradient(160deg,#f1f8e9 0%,#c5e1a5 22%,#81c784 48%,#2e7d32 72%,#1b5e20 100%)`},
+};
+
+/* ── 法定节假日 2026-2030 {year:{month:[days]}} ── */
+const HOLIDAYS = {
+  2026:{1:[1],2:[17,18,19,20,21,22,23],4:[5,6,7],5:[1,2,3,4,5],6:[19,20,21],9:[25,26,27],10:[1,2,3,4,5,6,7]},
+  2027:{1:[1,2,3],2:[6,7,8,9,10,11,12],4:[5,6,7],5:[1,2,3,4,5],6:[9,10,11],9:[15,16,17],10:[1,2,3,4,5,6,7]},
+  2028:{1:[1,2,3,26,27,28,29,30,31],2:[1],4:[4,5,6],5:[1,2,3,4,5],6:[28,29,30],10:[1,2,3,4,5,6,7]},
+  2029:{1:[1],2:[13,14,15,16,17,18,19],4:[4,5,6],5:[1,2,3,4,5],6:[17,18,19],9:[21,22,23],10:[1,2,3,4,5,6,7]},
+  2030:{1:[1,2,3],2:[3,4,5,6,7,8,9],4:[5,6,7],5:[1,2,3,4,5],6:[7,8,9],9:[12,13,14],10:[1,2,3,4,5,6,7]},
+};
+function isHoliday(y,m,d){ return !!(HOLIDAYS[y]&&HOLIDAYS[y][m]&&HOLIDAYS[y][m].includes(d)); }
+
+/* ── 农历数据 & 转换 ──
+   ny: 正月初一公历[月,日]   lm: 闰月序号(0=无)
+   ms: 各月天数 (1=30天大月, 0=29天小月)
+       有闰月时共13项，第lm个之后插入闰月
+   数据通过端午/中秋等固定节日交叉验证 */
+const LUNAR_DAYS=['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十',
+  '十一','十二','十三','十四','十五','十六','十七','十八','十九','二十',
+  '廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+
+const LUNAR_YEARS={
+  // 2023年癸卯：春节1/22，闰二月，384天
+  2023:{ny:[1,22], lm:2, ms:[1,0,1,0,0,1,0,1,0,1,1,1,0]},
+  // 2024年甲辰：春节2/10，无闰，354天
+  // 验证：端午6/10(五月初五→五月初一=6/6)，中秋9/17(八月十五→八月初一=9/3)
+  2024:{ny:[2,10], lm:0, ms:[0,0,1,0,1,0,1,0,1,1,0,1]},
+  // 2025年乙巳：春节1/29，闰六月，384天
+  // 验证：端午5/31(五月初五→五月初一=5/27)，中秋10/6(八月十五→八月初一=9/22)
+  2025:{ny:[1,29], lm:6, ms:[1,0,1,0,1,0,0,1,0,1,1,0,1]},
+  // 2026年丙午：春节2/17，无闰，354天
+  // 验证：端午6/20(五月初五→五月初一=6/16)，中秋9/25(八月十五→八月初一=9/11)
+  2026:{ny:[2,17], lm:0, ms:[1,0,1,1,0,0,0,1,0,1,1,0]},
+  // 2027年丁未：春节2/6，无闰，354天
+  // 验证：端午6/9(五月初五→五月初一=6/5)，中秋9/15(八月十五→八月初一=9/1)
+  2027:{ny:[2, 6], lm:0, ms:[1,1,0,1,1,0,0,1,0,1,0,0]},
+  // 2028年戊申：春节1/26，闰五月，384天
+  // 验证：中秋10/3(八月十五→八月初一=9/19)
+  2028:{ny:[1,26], lm:5, ms:[1,1,0,1,0,1,1,0,1,0,1,0,0]},
+  // 2029年己酉：春节2/13，无闰，355天
+  // 验证：端午6/17(五月初五→五月初一=6/13)，中秋9/22(八月十五→八月初一=9/8)
+  2029:{ny:[2,13], lm:0, ms:[1,1,1,1,0,0,0,1,1,0,1,0]},
+  // 2030年庚戌：春节2/3，无闰，354天
+  // 验证：端午6/7(五月初五→五月初一=6/3)，中秋9/12(八月十五→八月初一=8/29)
+  2030:{ny:[2, 3], lm:0, ms:[1,1,1,1,0,0,0,1,1,0,0,0]},
+  // 2031年辛亥：春节1/23（上界，近似）
+  2031:{ny:[1,23], lm:0, ms:[1,0,1,1,0,1,0,1,0,1,0,1]},
+};
+
+function getLunarDate(gy,gm,gday){
+  let ly=gy, yd=LUNAR_YEARS[ly];
+  if(!yd) return null;
+  const thisDate=new Date(gy,gm-1,gday);
+  const nyDate=new Date(gy,yd.ny[0]-1,yd.ny[1]);
+  let diff=Math.round((thisDate-nyDate)/86400000);
+  if(diff<0){
+    ly=gy-1; yd=LUNAR_YEARS[ly];
+    if(!yd) return null;
+    diff=Math.round((thisDate-new Date(gy-1,yd.ny[0]-1,yd.ny[1]))/86400000);
+  }
+  const ms=yd.ms, lm=yd.lm;
+  let idx=0, rem=diff;
+  while(idx<ms.length-1){
+    const md=ms[idx]?30:29;
+    if(rem<md) break;
+    rem-=md; idx++;
+  }
+  let actualMonth, isLeap=false;
+  if(lm>0){
+    if(idx<lm)       actualMonth=idx+1;
+    else if(idx===lm){ actualMonth=lm; isLeap=true; }
+    else              actualMonth=idx;
+  } else { actualMonth=idx+1; }
+  return {month:actualMonth, day:rem+1, isLeap};
+}
+
+/* 清明节公历日期（solar term，4月4日或5日） */
+const QINGMING = {2024:4,2025:4,2026:5,2027:5,2028:4,2029:4,2030:5};
+
+/* 返回特殊节日名 [全称, 短称] 或 null
+   优先级：春节 > 公历节假日 > 清明 > 传统节日 */
+function getSpecialDay(gy,gm,gday,ld){
+  // 农历春节优先
+  if(ld&&ld.month===1&&ld.day===1)  return ['春节','春节'];
+  // 公历节假日
+  if(gm===1 &&gday===1)             return ['元旦','元旦'];
+  if(gm===4 &&QINGMING[gy]===gday)  return ['清明节','清明'];
+  if(gm===5 &&gday===1)             return ['劳动节','劳动'];
+  if(gm===10&&gday===1)             return ['国庆节','国庆'];
+  // 传统节日（农历）
+  if(!ld) return null;
+  const lm=ld.month, ld2=ld.day;
+  if(lm===1 &&ld2===15)             return ['元宵节','元宵'];
+  if(lm===5 &&ld2===5)              return ['端午节','端午'];
+  if(lm===7 &&ld2===7)              return ['七夕节','七夕'];
+  if(lm===7 &&ld2===15)             return ['中元节','中元'];
+  if(lm===8 &&ld2===15)             return ['中秋节','中秋'];
+  if(lm===9 &&ld2===9)              return ['重阳节','重阳'];
+  if(lm===12&&ld2===8)              return ['腊八节','腊八'];
+  // 除夕：当天是十二月最后一天（下一天是正月初一）
+  if(lm===12&&(ld2===29||ld2===30)){
+    const nx=new Date(gy,gm-1,gday+1);
+    const nld=getLunarDate(nx.getFullYear(),nx.getMonth()+1,nx.getDate());
+    if(nld&&nld.month===1&&nld.day===1) return ['除夕','除夕'];
+  }
+  return null;
+}
+
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+const S = {
+  mode:'top', year:Math.max(2026,TODAY.getFullYear()), month:TODAY.getMonth()+1,
+  size:'4x6',
+  // 卡片留白 & 形状
+  cardPad:0, padColor:'#ffffff', cardShape:'rounded',
+  // 图片
+  galleryKey:'jianming', uploadedImg:null, useUpload:false,
+  br:100, ct:100, st:100, zm:100, ix:0, iy:0,
+  // 日历样式
+  calStyle:'minimal', align:'left',
+  // 月历标题排版
+  hdrLayout:'v-classic',
+  // 月历标题 · 年份
+  hdrYrShow:true, hdrYrSize:10, hdrYrFont:'', hdrYrColor:'',
+  // 字体
+  font:"'Playfair Display',serif",
+  monthSize:30,
+  dayFont:'', dayWeight:'400', daySize:13,
+  // 年历
+  yearFont:"'Playfair Display',serif", yearSize:96, yearOutline:false,
+  yearPos:'mc', yrImgH:190, yrMonthLayout:'num-cn',
+  // 颜色
+  textColor:'#1c1a17', accentColor:'#c9a96e', bgColor:'#ffffff', yearColor:'#1c1a17',
+  // 日历标注
+  calAnnotation:'holiday',
+  // 文字叠加
+  ovOn:false, ovText:'', ovArea:'img', ovImgPos:'bl', ovSize:18, ovColor:'#ffffff', ovDir:'h', ovFont:'',
+};
+
+/* 9宫格位置 → CSS inline style（相对于 .ci 容器） */
+const POS_STYLE = {
+  tl:'top:12px;left:14px;right:auto;bottom:auto;text-align:left',
+  tc:'top:12px;left:14px;right:14px;bottom:auto;text-align:center',
+  tr:'top:12px;left:auto;right:14px;bottom:auto;text-align:right',
+  ml:'top:50%;transform:translateY(-50%);left:14px;right:auto;bottom:auto;text-align:left',
+  mc:'top:50%;transform:translateY(-50%);left:14px;right:14px;bottom:auto;text-align:center',
+  mr:'top:50%;transform:translateY(-50%);left:auto;right:14px;bottom:auto;text-align:right',
+  bl:'bottom:12px;left:14px;right:auto;top:auto;text-align:left',
+  bc:'bottom:12px;left:14px;right:14px;top:auto;text-align:center',
+  br:'bottom:12px;left:auto;right:14px;top:auto;text-align:right',
+};
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+function init(){
+  // Year selector
+  const ys=document.getElementById('s-year');
+  for(let y=2026;y<=2035;y++) ys.innerHTML+=`<option value="${y}"${y===S.year?' selected':''}>${y} 年</option>`;
+  // Month selector
+  const ms=document.getElementById('s-month');
+  for(let m=1;m<=12;m++) ms.innerHTML+=`<option value="${m}"${m===S.month?' selected':''}>${m} 月</option>`;
+  render();
+}
+
+/* ══════════════════════════════════════════════
+   CONTROLS
+══════════════════════════════════════════════ */
+function setMode(m){
+  S.mode=m;
+  ['top','left','year'].forEach(x=>document.getElementById('tab-'+x).classList.toggle('on',x===m));
+  document.getElementById('month-fg').style.display      = m==='year'?'none':'';
+  document.getElementById('year-sec').style.display      = m==='year'?'':'none';
+  document.getElementById('align-row').style.display     = m==='year'?'none':'';
+  document.getElementById('size-fg').style.display       = m==='year'?'none':'';
+  document.getElementById('cal-style-wrap').style.display= m==='year'?'none':'';
+  render();
+}
+
+function selectGallery(k){
+  S.galleryKey=k; S.useUpload=false;
+  // 重置文件输入框，确保之后再选同一张图片时 onchange 仍能触发
+  document.getElementById('file-input').value='';
+  document.querySelectorAll('.gitem').forEach((el,i)=>el.classList.toggle('on',Object.keys(GALLERY_PRESETS)[i]===k));
+  render();
+}
+function onUpload(e){
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    S.uploadedImg=ev.target.result; S.useUpload=true;
+    document.querySelectorAll('.gitem').forEach(el=>el.classList.remove('on'));
+    render();
+  };
+  r.readAsDataURL(f);
+  // 读完后清空 value，避免下次选相同文件时 onchange 不触发
+  e.target.value='';
+}
+function onSlider(k){
+  S[k]=parseInt(document.getElementById('r-'+k).value);
+  document.getElementById('v-'+k).textContent=S[k]+'%';
+  applyImgFilter();
+}
+function applyImgFilter(){
+  const f=`brightness(${S.br}%) contrast(${S.ct}%) saturate(${S.st}%)`;
+  const t=`translate(${S.ix}%,${S.iy}%) scale(${S.zm/100})`;
+  document.querySelectorAll('.ci-inner').forEach(el=>{
+    el.style.filter=f;
+    el.style.transform=t;
+    el.style.transformOrigin='center';
+  });
+}
+function resetImgAdj(){
+  ['br','ct','st','zm','ix','iy'].forEach(k=>{
+    const def={br:100,ct:100,st:100,zm:100,ix:0,iy:0}[k];
+    S[k]=def;
+    document.getElementById('r-'+k).value=def;
+    document.getElementById('v-'+k).textContent=def+'%';
+  });
+  applyImgFilter();
+}
+function setAlign(a,btn){
+  S.align=a;
+  document.querySelectorAll('.abtn').forEach(b=>b.classList.toggle('on',b===btn));
+  render();
+}
+function setYrPos(pos,btn){
+  S.yearPos=pos;
+  document.querySelectorAll('.yr-pos-btn').forEach(b=>b.classList.toggle('on',b===btn));
+  render();
+}
+function setOvPos(pos,btn){
+  S.ovImgPos=pos;
+  document.querySelectorAll('#ov-pos-grid .pbtn').forEach(b=>b.classList.toggle('on',b===btn));
+  render();
+}
+function toggleOv(){
+  S.ovOn=document.getElementById('ov-on').checked;
+  document.getElementById('ov-sub').classList.toggle('on',S.ovOn);
+  render();
+}
+function toggleOvArea(){
+  S.ovArea=document.querySelector('input[name=ov-area]:checked').value;
+  document.getElementById('ov-imgpos-wrap').style.display=S.ovArea==='img'?'':'none';
+  render();
+}
+function toggleTheme(){
+  const dark=document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme',dark?'light':'dark');
+  document.getElementById('theme-icon').innerHTML=dark
+    ?`<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>`
+    :`<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
+}
+
+/* ── Read all state from DOM ── */
+function readState(){
+  S.year       = parseInt(document.getElementById('s-year').value);
+  S.month      = parseInt(document.getElementById('s-month').value);
+  S.size       = document.getElementById('s-size').value;
+  S.cardPad    = parseInt(document.getElementById('r-pad').value);
+  S.padColor   = document.getElementById('c-pad').value;
+  S.calStyle   = document.querySelector('input[name=cs]:checked').value;
+  S.hdrLayout  = document.getElementById('s-hdr-layout').value;
+  S.align      = S.align; // set by setAlign()
+  S.hdrYrShow  = document.getElementById('hdr-yr-show').checked;
+  S.hdrYrSize  = parseInt(document.getElementById('r-hyr-sz').value);
+  S.hdrYrFont  = document.getElementById('s-hyr-font').value;
+  S.hdrYrColor = document.getElementById('c-hyr').value;
+  S.font       = document.getElementById('s-font').value;
+  S.monthSize  = parseInt(document.getElementById('r-ms').value);
+  S.ix         = parseInt(document.getElementById('r-ix').value);
+  S.iy         = parseInt(document.getElementById('r-iy').value);
+  S.dayFont    = document.getElementById('s-day-font').value;
+  S.dayWeight  = document.getElementById('s-day-weight').value;
+  S.daySize    = parseInt(document.getElementById('r-ds').value);
+  S.yearFont   = document.getElementById('s-yr-font').value;
+  S.yearSize   = parseInt(document.getElementById('r-ys').value);
+  S.yearOutline= document.getElementById('yr-outline').checked;
+  S.yrImgH     = parseInt(document.getElementById('r-yr-imgh').value);
+  S.textColor  = document.getElementById('c-text').value;
+  S.accentColor= document.getElementById('c-accent').value;
+  S.bgColor    = document.getElementById('c-bg').value;
+  S.yearColor  = document.getElementById('c-yr').value;
+  S.calAnnotation = (document.querySelector('input[name=cal-ann]:checked')||{value:'holiday'}).value;
+  S.ovText     = document.getElementById('ov-text').value;
+  S.ovArea     = document.querySelector('input[name=ov-area]:checked').value;
+  S.ovSize     = document.getElementById('ov-sz').value;
+  S.ovColor    = document.getElementById('ov-col').value;
+  S.ovDir      = (document.querySelector('input[name=ov-dir]:checked')||{value:'h'}).value;
+  S.ovFont     = document.getElementById('ov-font').value;
+  S.cardShape  = (document.querySelector('input[name=card-shape]:checked')||{value:'rounded'}).value;
+  S.yrMonthLayout = document.getElementById('s-yr-month-layout').value;
+  document.getElementById('v-pad').textContent = S.cardPad+'px';
+  document.getElementById('v-ms').textContent  = S.monthSize+'px';
+  document.getElementById('v-ds').textContent  = S.daySize+'px';
+  document.getElementById('v-ys').textContent  = S.yearSize+'px';
+  document.getElementById('v-hyr-sz').textContent = S.hdrYrSize+'px';
+  document.getElementById('v-yr-imgh').textContent = S.yrImgH+'px';
+}
+
+/* ══════════════════════════════════════════════
+   CALENDAR HELPERS
+══════════════════════════════════════════════ */
+function daysInMonth(y,m){return new Date(y,m,0).getDate()}
+function firstDay(y,m){return new Date(y,m-1,1).getDay()}
+
+function imgStyle(){
+  if(S.useUpload&&S.uploadedImg) return `background-image:url('${S.uploadedImg}');background-size:cover;background-position:center;`;
+  return `background:${GALLERY_PRESETS[S.galleryKey].bg};`;
+}
+function filterStyle(){
+  // translate 先于 scale：位移在未缩放坐标系内，效果不随缩放倍率漂移
+  return `filter:brightness(${S.br}%) contrast(${S.ct}%) saturate(${S.st}%);transform:translate(${S.ix}%,${S.iy}%) scale(${S.zm/100});transform-origin:center;`;
+}
+
+/* Build month header — hdrLayout 决定排列方式 */
+function buildHeader(y,m){
+  const a    = S.align==='left'?'left':S.align==='right'?'right':'center';
+  const tc   = S.textColor, ac = S.accentColor;
+  const font = S.font;
+  const ms   = S.monthSize;
+  const num  = String(m).padStart(2,'0');
+  const yrC  = S.hdrYrColor || ac;
+  const yrF  = S.hdrYrFont  || font;
+
+  // 子元素 HTML
+  const yrEl  = S.hdrYrShow
+    ? `<div style="font-size:${S.hdrYrSize}px;letter-spacing:0.16em;color:${yrC};font-family:${yrF}">${y}</div>` : '';
+  const cnEl  = `<div style="font-size:${ms}px;font-family:${font};color:${tc};font-weight:300;line-height:1.1">${ZH_MONTHS[m-1]}</div>`;
+  const enEl  = `<div style="font-size:${Math.max(10,Math.round(ms*0.38))}px;font-family:${font};color:${ac};letter-spacing:0.1em;text-transform:uppercase;margin-top:2px">${EN_MONTHS[m-1]}</div>`;
+  const numEl = `<div style="font-size:${ms}px;font-family:${font};color:${tc};font-weight:300;line-height:1;letter-spacing:-0.02em">${num}</div>`;
+  const numBig= `<div style="font-size:${Math.round(ms*1.5)}px;font-family:${font};color:${tc};font-weight:300;line-height:1;letter-spacing:-0.04em">${num}</div>`;
+
+  const vWrap = c => `<div style="text-align:${a};margin-bottom:4px">${c}</div>`;
+  const hWrap = (L,R) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px">
+    <div style="text-align:left">${L}</div><div style="text-align:right">${R}</div></div>`;
+
+  switch(S.hdrLayout){
+    // ── 垂直排版 ──
+    case 'v-classic': return vWrap(`${yrEl}${cnEl}${enEl}`);               // 年+中文+英文
+    case 'v-num-cn':  return vWrap(`${yrEl}${numEl}${cnEl}`);              // 年+数字+中文
+    case 'v-cn-en':   return vWrap(`${cnEl}${enEl}`);                      // 仅中文+英文
+    case 'v-cn-only': return vWrap(cnEl);                                  // 仅中文
+    case 'v-en-only': return vWrap(enEl);                                  // 仅英文
+    case 'v-num-only':return vWrap(numEl);                                 // 仅数字
+    // ── 水平分栏 ──
+    case 'h-num-r':   return hWrap(`${yrEl}${cnEl}${enEl}`, numBig);      // 中文+英文 | 大数字
+    case 'h-num-l':   return hWrap(numBig, `${yrEl}${cnEl}${enEl}`);      // 大数字 | 中文+英文
+    case 'h-yr-num':  return hWrap(`${yrEl}${cnEl}`, numBig);             // 年+中文 | 大数字
+    default:          return vWrap(`${yrEl}${cnEl}${enEl}`);
+  }
+}
+
+/* Build mini month (for year calendar) — 应用自定义字体/颜色/字号 */
+function buildMiniMonth(y,m){
+  const days=daysInMonth(y,m), fd=firstDay(y,m);
+  const dFont = S.dayFont||S.font;
+  const dW    = S.dayWeight;
+  const tc    = S.textColor;
+  const mds  = Math.max(5, Math.round(S.daySize * 0.58));
+  const mwds = Math.max(4, Math.round(S.daySize * 0.50));
+  const showLunar = S.calAnnotation==='lunar';
+
+  let h=WEEKDAYS.map((d,i)=>{
+    const c=i===0?'#d44':'#999';
+    return `<div class="mwd" style="font-family:${S.font};color:${c};font-size:${mwds}px">${d}</div>`;
+  }).join('');
+
+  const lnSz=Math.max(4,Math.round(mds*0.6)); // 农历小字号
+
+  for(let i=0;i<fd;i++) h+=`<div class="md"></div>`;
+  for(let d=1;d<=days;d++){
+    const dow=(fd+d-1)%7;
+    const sun=dow===0;
+    const col=sun?'#d44':tc;
+    let sub=''; // 农历 / 节日 小字
+    if(S.calAnnotation==='holiday'&&isHoliday(y,m,d)){
+      sub=`<span class="mhd"></span>`; // 红点
+    } else if(showLunar){
+      const ld=getLunarDate(y,m,d);
+      const sp=getSpecialDay(y,m,d,ld);
+      if(sp){
+        sub=`<span style="display:block;font-size:${lnSz}px;color:${S.accentColor};line-height:1;text-align:center;font-family:${S.font}">${sp[1]}</span>`;
+      } else if(ld){
+        const lc=ld.day===1?S.accentColor:(sun?'#d44':tc+'88');
+        sub=`<span style="display:block;font-size:${lnSz}px;color:${lc};line-height:1;text-align:center;font-family:${S.font}">${LUNAR_DAYS[ld.day-1]}</span>`;
+      }
+    }
+    h+=`<div class="md${sun?' sun':''}" style="color:${col};font-family:${dFont};font-weight:${dW};font-size:${mds}px;position:relative;line-height:1.15">${d}${sub}</div>`;
+  }
+  return h;
+}
+
+/* Build calendar grid */
+function buildMonth(y,m){
+  const days=daysInMonth(y,m), fd=firstDay(y,m);
+  const isGrid=S.calStyle==='grid';
+  const ds=S.daySize, wdSz=Math.max(8,ds-2);
+  const tc=S.textColor;
+  const dFont=S.dayFont||S.font;
+  const dWeight=S.dayWeight;
+  const showLunar=S.calAnnotation==='lunar';
+  const lunarSz=Math.max(7,Math.round(ds*0.54));
+
+  let h=`<div class="cgrid${isGrid?' cal-grid-s':''}">`;
+  WEEKDAYS.forEach((d,i)=>{
+    const c=i===0?'#b83030':i===6?'#2060a0':'#888';
+    h+=`<div class="cwd" style="font-size:${wdSz}px;color:${c};font-family:${S.font}">${d}</div>`;
+  });
+  for(let i=0;i<fd;i++) h+=`<div class="cd empty"> </div>`;
+  for(let d=1;d<=days;d++){
+    const dow=(fd+d-1)%7;
+    const sun=dow===0, sat=dow===6;
+    const col=sun?'#b83030':sat?'#2060a0':tc;
+    const cls='cd'+(sun?' sun':'')+(sat?' sat':'');
+    const st=`font-size:${ds}px;color:${col};font-family:${dFont};font-weight:${dWeight};`;
+    let extra='';
+    if(S.calAnnotation==='holiday'&&isHoliday(y,m,d)){
+      extra=`<span style="position:absolute;top:1px;right:2px;width:4px;height:4px;border-radius:50%;background:#e05252;display:block"></span>`;
+    } else if(showLunar){
+      const ld=getLunarDate(y,m,d);
+      const sp=getSpecialDay(y,m,d,ld);
+      if(sp){
+        // 节日名称：金色强调
+        extra=`<span style="display:block;font-size:${lunarSz}px;color:${S.accentColor};line-height:1.1;text-align:center;font-family:${S.font};font-weight:500">${sp[0]}</span>`;
+      } else if(ld){
+        // 普通农历日期：初一金色，其余淡色
+        const lc=ld.day===1?S.accentColor:(sun?'#b83030':tc+'99');
+        extra=`<span style="display:block;font-size:${lunarSz}px;color:${lc};line-height:1.1;text-align:center;font-family:${S.font};font-weight:400">${LUNAR_DAYS[ld.day-1]}</span>`;
+      }
+    }
+    h+=`<div class="${cls}" style="${st};position:relative">${d}${extra}</div>`;
+  }
+  h+='</div>';
+  return h;
+}
+
+/* 图片区域内文字叠加 —— 基于9宫格坐标，与图片缩放无关 */
+function buildOvImg(){
+  if(!S.ovOn||!S.ovText||S.ovArea!=='img') return '';
+  const ps=POS_STYLE[S.ovImgPos]||POS_STYLE.bl;
+  const wm=S.ovDir==='v'?'writing-mode:vertical-rl;text-orientation:mixed;':'';
+  const ff=S.ovFont||S.font;
+  return `<div style="position:absolute;${ps};pointer-events:none;max-width:90%">
+    <span style="font-size:${S.ovSize}px;color:${S.ovColor};font-family:${ff};text-shadow:0 1px 8px rgba(0,0,0,0.55);line-height:1.4;white-space:pre-wrap;${wm}">${S.ovText}</span>
+  </div>`;
+}
+/* 日历区域顶部文字 */
+function buildOvCal(){
+  if(!S.ovOn||!S.ovText||S.ovArea!=='cal') return '';
+  const wm=S.ovDir==='v'?'writing-mode:vertical-rl;text-orientation:mixed;':'';
+  const ff=S.ovFont||S.font;
+  return `<div style="margin-bottom:10px;font-size:${S.ovSize}px;color:${S.textColor};font-family:${ff};line-height:1.4;${wm}">${S.ovText}</div>`;
+}
+
+/* ══════════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════════ */
+function render(){
+  readState();
+  const card=document.getElementById('card');
+  if(S.mode==='top')  renderTop(card);
+  else if(S.mode==='left') renderLeft(card);
+  else renderYear(card);
+}
+
+/* ── 圆角/直角 helper ── */
+function R(base){ return S.cardShape==='sharp'?0:base; }
+
+/* ── 卡片外框 helper ── */
+function cardFrame(innerHtml, totalW){
+  const p=S.cardPad, bg=S.padColor;
+  if(p===0) return `<div class="mode-wrap" style="border-radius:${R(8)}px;overflow:hidden;">${innerHtml}</div>`;
+  return `<div style="background:${bg};padding:${p}px;border-radius:${R(10)}px;"><div style="border-radius:${R(6)}px;overflow:hidden;">${innerHtml}</div></div>`;
+}
+
+/* ── 上图下历 ── */
+function renderTop(card){
+  const sz=SIZES[S.size];
+  const totalW = sz.w + S.cardPad*2;
+  card.style.cssText=`width:${totalW}px;border-radius:${R(10)}px;overflow:hidden;`;
+  const divClr=`linear-gradient(to right,transparent,${S.accentColor}88,transparent)`;
+  const inner=`
+    <div class="mode-top">
+      <div class="ci" style="height:${sz.imgH}px">
+        <div class="ci-inner" style="${imgStyle()}${filterStyle()}"></div>
+        ${buildOvImg()}
+      </div>
+      <div class="cal-body" style="padding:${sz.calP}px ${sz.calP+2}px ${sz.calP+4}px;background:${S.bgColor}">
+        ${buildOvCal()}
+        ${buildHeader(S.year,S.month)}
+        <div class="divider" style="background:${divClr}"></div>
+        ${buildMonth(S.year,S.month)}
+      </div>
+    </div>`;
+  card.innerHTML=cardFrame(inner, totalW);
+}
+
+/* ── 左图右历 ── */
+function renderLeft(card){
+  const sz=SIZES[S.size];
+  const isLand=sz.mode==='landscape';
+  const cardH=isLand?sz.cardH:Math.round(sz.w*1.1);
+  const imgPct=sz.imgW||52;
+  const totalW=sz.w+S.cardPad*2;
+  card.style.cssText=`width:${totalW}px;border-radius:${R(10)}px;overflow:hidden;`;
+  const divClr=`linear-gradient(to right,transparent,${S.accentColor}88,transparent)`;
+  const inner=`
+    <div class="mode-left" style="height:${cardH}px">
+      <div class="ci" style="width:${imgPct}%;flex-shrink:0">
+        <div class="ci-inner" style="${imgStyle()}${filterStyle()}height:100%;"></div>
+        ${buildOvImg()}
+      </div>
+      <div class="cal-body" style="flex:1;padding:${sz.calP}px ${sz.calP-2}px;background:${S.bgColor};display:flex;flex-direction:column;justify-content:center;overflow:hidden">
+        ${buildOvCal()}
+        ${buildHeader(S.year,S.month)}
+        <div class="divider" style="background:${divClr}"></div>
+        ${buildMonth(S.year,S.month)}
+      </div>
+    </div>`;
+  card.innerHTML=cardFrame(inner, totalW);
+}
+
+/* ── 年历 ── */
+function renderYear(card){
+  const p=S.cardPad, totalW=840+p*2;
+  card.style.cssText=`width:${totalW}px;border-radius:${R(10)}px;overflow:hidden;`;
+
+  const ys=S.yearSize;
+  const yearTxt=S.yearOutline
+    ?`-webkit-text-stroke:2.5px ${S.yearColor};color:transparent;`
+    :`color:${S.yearColor};`;
+
+  // 年份位置：分图片内9宫格 vs 日历上方
+  const calTop=S.yearPos.startsWith('cal-');
+  let imgYearDiv='';
+  let calTopYearDiv='';
+  if(calTop){
+    const ta=S.yearPos==='cal-l'?'left':S.yearPos==='cal-r'?'right':'center';
+    calTopYearDiv=`<div style="background:${S.bgColor};padding:12px 18px 6px;text-align:${ta}">
+      <span style="font-size:${ys}px;font-weight:700;${yearTxt}font-family:${S.yearFont};letter-spacing:-0.04em;line-height:1">${S.year}</span>
+    </div>`;
+  } else {
+    const posMap={
+      tl:['flex-start','flex-start'], tc:['center','flex-start'], tr:['flex-end','flex-start'],
+      ml:['flex-start','center'],     mc:['center','center'],     mr:['flex-end','center'],
+      bl:['flex-start','flex-end'],   bc:['center','flex-end'],   br:['flex-end','flex-end'],
+    };
+    const [jc,ai]=posMap[S.yearPos]||posMap.mc;
+    const padStyle=(S.yearPos==='mc')?'':
+      `padding:${ai==='flex-start'?'14px 0 0':'0 0 14px'} ${jc==='flex-start'?'14px 0':'0 14px'}`;
+    imgYearDiv=`<div style="position:absolute;inset:0;display:flex;justify-content:${jc};align-items:${ai};${padStyle}">
+      <div style="font-size:${ys}px;font-weight:700;${yearTxt}font-family:${S.yearFont};letter-spacing:-0.04em;line-height:1">${S.year}</div>
+    </div>`;
+  }
+
+  // 月份标题排版
+  const mns  = Math.max(7,  Math.round(S.monthSize * 0.37));
+  const mnns = Math.max(6,  Math.round(S.monthSize * 0.30));
+  function miniHdr(m){
+    const num=String(m).padStart(2,'0');
+    const numEl=`<span class="mn" style="color:${S.accentColor};font-family:${S.font};font-size:${mns}px">${num}</span>`;
+    const cnEl =`<span style="color:${S.textColor};font-family:${S.font};font-size:${mnns}px">${ZH_MONTHS[m-1]}</span>`;
+    const enEl =`<span style="color:${S.textColor};font-family:${S.font};font-size:${mnns}px;text-transform:uppercase;letter-spacing:0.05em">${EN_MONTHS[m-1].slice(0,3)}</span>`;
+    switch(S.yrMonthLayout){
+      case 'num-en':    return `${numEl}${enEl}`;
+      case 'num-cn-en': return `${numEl}${cnEl}${enEl}`;
+      case 'cn-only':   return cnEl;
+      case 'en-only':   return enEl;
+      case 'num-only':  return numEl;
+      default:          return `${numEl}${cnEl}`; // num-cn
+    }
+  }
+
+  let monthsHtml='';
+  for(let m=1;m<=12;m++){
+    monthsHtml+=`
+      <div class="mblock" style="background:${S.bgColor}">
+        <div class="mbhd" style="font-family:${S.font};color:${S.textColor};flex-wrap:wrap;gap:3px">${miniHdr(m)}</div>
+        <div class="mini-g">${buildMiniMonth(S.year,m)}</div>
+      </div>`;
+  }
+
+  // 日历区域上方文字叠加（calTop年份之后 / months-grid之前）
+  const _ovCal = buildOvCal();
+  const ovCalDiv = _ovCal ? `<div style="background:${S.bgColor};padding:0 18px 10px">${_ovCal}</div>` : '';
+
+  const inner=`
+    <div class="mode-year">
+      <div style="position:relative;height:${S.yrImgH}px;overflow:hidden">
+        <div class="ci-inner" style="${imgStyle()}${filterStyle()}width:100%;height:100%;"></div>
+        ${imgYearDiv}
+        ${buildOvImg()}
+      </div>
+      ${calTopYearDiv}
+      ${ovCalDiv}
+      <div class="months-grid" style="background:${S.accentColor}33">${monthsHtml}</div>
+    </div>`;
+  card.innerHTML=p>0?`<div style="background:${S.padColor};padding:${p}px;border-radius:${R(10)}px;"><div style="border-radius:${R(6)}px;overflow:hidden;">${inner}</div></div>`:inner;
+}
+
+/* ══════════════════════════════════════════════
+   EXPORT
+══════════════════════════════════════════════ */
+async function doExport(){
+  const btn=document.getElementById('export-btn');
+  btn.textContent='正在生成，请稍候…';
+  btn.disabled=true;
+
+  const scale=parseInt(document.getElementById('s-scale').value);
+  const card=document.getElementById('card');
+
+  try{
+    const canvas=await html2canvas(card,{
+      scale, useCORS:true, allowTaint:true,
+      backgroundColor:S.bgColor, logging:false, imageTimeout:0,
+    });
+    const suffix=S.mode==='year'?`${S.year}年历`:`${S.year}年${S.month}月`;
+    const link=document.createElement('a');
+    link.download=`日历卡片_${suffix}.png`;
+    link.href=canvas.toDataURL('image/png',1.0);
+    link.click();
+  }catch(err){
+    console.error(err);
+    alert('导出时遇到问题：'+err.message);
+  }
+
+  btn.textContent='导出高清图片';
+  btn.disabled=false;
+}
+
+/* ══════════════════════════════════════════════
+   STYLE PRESETS  (localStorage)
+══════════════════════════════════════════════ */
+const PRESET_KEY = 'ccg_presets_v1';
+
+// 预设包含的样式字段（不含图片和图片参数）
+const PRESET_FIELDS = [
+  'size','cardPad','padColor','cardShape','calStyle','align',
+  'hdrLayout','hdrYrShow','hdrYrSize','hdrYrFont','hdrYrColor',
+  'font','dayFont','dayWeight','monthSize','daySize',
+  'yearFont','yearSize','yearColor','yearOutline','yearPos','yrImgH','yrMonthLayout',
+  'textColor','accentColor','bgColor',
+  'calAnnotation',
+  'ovOn','ovArea','ovImgPos','ovSize','ovColor','ovDir','ovFont',
+];
+
+function loadPresets(){ return JSON.parse(localStorage.getItem(PRESET_KEY)||'[]'); }
+function storePresets(arr){ localStorage.setItem(PRESET_KEY,JSON.stringify(arr)); }
+
+function savePreset(){
+  const name=document.getElementById('preset-name').value.trim();
+  if(!name){ alert('请先为预设命名'); return; }
+  readState(); // 确保 S 是最新值
+  const data={};
+  PRESET_FIELDS.forEach(k=>{ data[k]=S[k]; });
+  const arr=loadPresets();
+  // 同名覆盖
+  const idx=arr.findIndex(p=>p.name===name);
+  if(idx>=0) arr[idx]={name,data};
+  else arr.push({name,data});
+  storePresets(arr);
+  document.getElementById('preset-name').value='';
+  renderPresetList();
+}
+
+function applyPreset(idx){
+  const arr=loadPresets();
+  const p=arr[idx];
+  if(!p) return;
+  const d=p.data;
+
+  // --- 同步 DOM 控件 ---
+  const setEl=(id,v)=>{ const el=document.getElementById(id); if(el&&v!==undefined) el.value=v; };
+  const setSldr=(k,id,dispId)=>{
+    if(d[k]===undefined) return;
+    setEl(id,d[k]);
+    const el=document.getElementById(dispId);
+    if(el) el.textContent=d[k]+'px';
+  };
+
+  setEl('s-size',d.size);
+  setEl('s-font',d.font);
+  setEl('s-day-font',d.dayFont);
+  setEl('s-day-weight',d.dayWeight);
+  setEl('s-yr-font',d.yearFont);
+  setEl('s-hdr-layout',d.hdrLayout);
+  setEl('s-hyr-font',d.hdrYrFont);
+  setEl('c-text',d.textColor);
+  setEl('c-accent',d.accentColor);
+  setEl('c-bg',d.bgColor);
+  setEl('c-yr',d.yearColor);
+  setEl('c-pad',d.padColor);
+  setEl('c-hyr',d.hdrYrColor);
+  setEl('ov-sz',d.ovSize);
+  setEl('ov-col',d.ovColor);
+
+  // 滑块 + 显示值
+  const setSl=(id,vid,v,unit='px')=>{if(v===undefined)return;document.getElementById(id).value=v;document.getElementById(vid).textContent=v+unit;};
+  setSl('r-ms','v-ms',d.monthSize);
+  setSl('r-ds','v-ds',d.daySize);
+  setSl('r-ys','v-ys',d.yearSize);
+  setSl('r-pad','v-pad',d.cardPad);
+  setSl('r-hyr-sz','v-hyr-sz',d.hdrYrSize);
+  setSl('r-yr-imgh','v-yr-imgh',d.yrImgH);
+  if(d.hdrYrShow!==undefined) document.getElementById('hdr-yr-show').checked=d.hdrYrShow;
+
+  // 月历样式 radio
+  if(d.calStyle){
+    const radio=document.querySelector(`input[name=cs][value="${d.calStyle}"]`);
+    if(radio) radio.checked=true;
+  }
+  // 对齐按钮
+  if(d.align){
+    const btn=document.getElementById('al-'+d.align);
+    document.querySelectorAll('.abtn').forEach(b=>b.classList.remove('on'));
+    if(btn) btn.classList.add('on');
+    S.align=d.align;
+  }
+  // 年份位置按钮
+  if(d.yearPos){
+    document.querySelectorAll('.yr-pos-btn').forEach(b=>{
+      b.classList.toggle('on',b.dataset.pos===d.yearPos);
+    });
+    S.yearPos=d.yearPos;
+  }
+  // 年历月份排版
+  if(d.yrMonthLayout) setEl('s-yr-month-layout',d.yrMonthLayout);
+  // 文字叠加字体
+  if(d.ovFont!==undefined) setEl('ov-font',d.ovFont);
+  // 文字叠加区域 radio
+  if(d.ovArea){
+    const radio=document.querySelector(`input[name=ov-area][value="${d.ovArea}"]`);
+    if(radio){ radio.checked=true; }
+    document.getElementById('ov-imgpos-wrap').style.display=d.ovArea==='img'?'':'none';
+    S.ovArea=d.ovArea;
+  }
+  // 文字叠加图片位置按钮
+  if(d.ovImgPos){
+    document.querySelectorAll('#ov-pos-grid .pbtn').forEach(b=>{
+      b.classList.toggle('on',b.dataset.pos===d.ovImgPos);
+    });
+    S.ovImgPos=d.ovImgPos;
+  }
+  // 年历镂空 checkbox
+  if(d.yearOutline!==undefined) document.getElementById('yr-outline').checked=d.yearOutline;
+  // 文字叠加 checkbox
+  if(d.ovOn!==undefined){
+    document.getElementById('ov-on').checked=d.ovOn;
+    document.getElementById('ov-sub').classList.toggle('on',d.ovOn);
+  }
+  // 日历标注
+  if(d.calAnnotation){
+    const r=document.querySelector(`input[name=cal-ann][value="${d.calAnnotation}"]`);
+    if(r) r.checked=true;
+  }
+  // 文字方向
+  if(d.ovDir){
+    const r=document.querySelector(`input[name=ov-dir][value="${d.ovDir}"]`);
+    if(r) r.checked=true;
+  }
+  // 卡片形状
+  if(d.cardShape){
+    const r=document.querySelector(`input[name=card-shape][value="${d.cardShape}"]`);
+    if(r) r.checked=true;
+  }
+
+  render();
+}
+
+function deletePreset(idx){
+  const arr=loadPresets();
+  const name=arr[idx]?.name;
+  if(!name||!confirm(`删除预设"${name}"？`)) return;
+  arr.splice(idx,1);
+  storePresets(arr);
+  renderPresetList();
+}
+
+function renderPresetList(){
+  const arr=loadPresets();
+  const el=document.getElementById('preset-list');
+  if(!arr.length){
+    el.innerHTML='<div class="preset-empty">暂无保存的预设</div>';
+    return;
+  }
+  el.innerHTML=arr.map((p,i)=>`
+    <div class="preset-card">
+      <span class="preset-name" title="${p.name}">${p.name}</span>
+      <div class="preset-actions">
+        <button class="pact-btn" onclick="applyPreset(${i})">应用</button>
+        <button class="pact-btn del" onclick="deletePreset(${i})">删除</button>
+      </div>
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════════════════
+   BOOTSTRAP
+══════════════════════════════════════════════ */
+init();
+renderPresetList();
+</script>
+</body>
+</html>
