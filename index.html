@@ -246,6 +246,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
   <div class="preview" id="preview-area">
     <div class="preview-stage" id="preview-stage"><div id="card"></div></div>
     <div class="preview-meta" id="preview-meta" role="status" aria-live="polite"></div>
+    <div class="workspace-bar" aria-label="编辑历史与草稿">
+      <button id="undo-btn" type="button" title="撤销（Ctrl/⌘+Z）" disabled>↶ 撤销</button>
+      <button id="redo-btn" type="button" title="重做（Ctrl/⌘+Shift+Z）" disabled>↷ 重做</button>
+      <span id="draft-status" role="status" aria-live="polite">读取本机草稿…</span>
+      <button id="clear-draft" type="button" disabled>清除草稿</button>
+    </div>
   </div>
 
   <!-- Sidebar -->
@@ -307,6 +313,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
             <option value="land-5x7">5×7 英寸（横版）</option>
           </select>
         </div>
+      </div>
+      <div id="image-ratio-wrap" class="ratio-wrap">
+        <label class="ratio-auto"><input type="checkbox" id="ratio-auto" checked onchange="render()"> 自动图片比例</label>
+        <div class="sldr">
+          <div class="sldr-hd"><label class="sldr-lbl" for="r-img-ratio">图片占比</label><span class="sldr-val" id="v-img-ratio"></span></div>
+          <input type="range" id="r-img-ratio" min="25" max="75" value="48" oninput="render()" disabled>
+        </div>
+        <p class="ratio-hint" id="ratio-hint"></p>
       </div>
       <!-- 卡片留白 -->
       <div class="sldr" style="margin-top:6px">
@@ -859,7 +873,7 @@ const S = {
   mode:'top', year:Math.max(2026,TODAY.getFullYear()), month:TODAY.getMonth()+1,
   size:'4x6',
   // 卡片留白 & 形状
-  cardPad:0, padColor:'#ffffff', cardShape:'rounded',
+  ratioAuto:true, imageRatio:48, cardPad:0, padColor:'#ffffff', cardShape:'rounded',
   // 图片
   galleryKey:'jianming', uploadedImg:null, useUpload:false,
   br:100, ct:100, st:100, zm:100, ix:0, iy:0,
@@ -1004,6 +1018,8 @@ function readState(){
   S.year       = parseInt(document.getElementById('s-year').value);
   S.month      = parseInt(document.getElementById('s-month').value);
   S.size       = document.getElementById('s-size').value;
+  S.ratioAuto = document.getElementById('ratio-auto').checked;
+  S.imageRatio = Number(document.getElementById('r-img-ratio').value);
   S.cardPad    = parseInt(document.getElementById('r-pad').value);
   S.padColor   = document.getElementById('c-pad').value;
   S.calStyle   = document.querySelector('input[name=cs]:checked').value;
@@ -1383,6 +1399,7 @@ const PRESET_KEY = 'ccg_presets_v1';
 
 // 预设包含的样式字段（不含图片和图片参数）
 const PRESET_FIELDS = [
+  'ratioAuto','imageRatio',
   'size','cardPad','padColor','cardShape','calStyle','align',
   'hdrLayout','hdrYrShow','hdrYrSize','hdrYrFont','hdrYrColor',
   'font','dayFont','dayWeight','monthSize','daySize',
@@ -1426,6 +1443,8 @@ function applyPreset(idx){
     if(el) el.textContent=d[k]+'px';
   };
 
+  if(typeof d.ratioAuto==='boolean') document.getElementById('ratio-auto').checked=d.ratioAuto;
+  setEl('r-img-ratio',d.imageRatio);
   setEl('s-size',d.size);
   setEl('s-font',d.font);
   setEl('s-day-font',d.dayFont);
@@ -1546,10 +1565,12 @@ function renderPresetList(){
 ══════════════════════════════════════════════ */
 </script>
 <script src="studio.js"></script>
+<script src="workspace.js"></script>
 <script>
 setupEditor();
 init();
 renderPresetList();
+setupWorkspace();
 </script>
 </body>
 </html>

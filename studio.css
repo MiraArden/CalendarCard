@@ -37,3 +37,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
  .sec{padding:14px 16px}
  select,.inp,.preset-input{font-size:16px}
 }
+
+/* V1.2: local workspace and adjustable image area */
+.workspace-bar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--text-muted);max-width:100%}
+.workspace-bar button{font:inherit;background:var(--sidebar);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:5px 8px;cursor:pointer}
+.workspace-bar button:disabled{opacity:.45;cursor:default}
+#draft-status{padding:0 4px}
+.ratio-wrap{margin:8px 0 12px;padding:9px 0;border-bottom:1px solid var(--border)}
+.ratio-wrap[hidden]{display:none}
+.ratio-auto{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);margin-bottom:9px}
+.ratio-auto input{accent-color:var(--gold-dark)}
+.ratio-hint{font-size:11px;color:var(--text-muted);line-height:1.5;margin-top:2px}
+#r-img-ratio:disabled{opacity:.45}

@@ -34,7 +34,7 @@ render=function(){
  const size=$('s-size').value||'4x6';
  const d=printDimensions(size,S.mode);
  const p=Number($('r-pad').value),innerW=d.w-2*p,innerH=d.h-2*p;
- SIZES[size]={w:innerW,imgH:Math.max(40,innerH*.46),cardH:innerH,calP:Math.round(Math.min(24,innerW*.05)),imgW:48,mode:'landscape'};
+ SIZES[size]={w:innerW,imgH:Math.max(40,innerH*.46),cardH:innerH,calP:Math.round(Math.min(24,innerW*.05)),imgW:$('ratio-auto').checked?48:Number($('r-img-ratio').value),mode:'landscape'};
  legacyRender();
  const card=$('card'),layout=card.querySelector('.mode-'+S.mode);
  card.style.width=px(d.w);card.style.height=px(d.h);
@@ -50,11 +50,27 @@ render=function(){
    const grid=layout.querySelector('.months-grid');grid.style.flex='1';grid.style.minHeight='min-content';
  }else if(S.mode==='top'){
    const cal=layout.querySelector('.cal-body'),image=layout.querySelector('.ci');
-   image.style.height=px(Math.max(60,innerH-cal.offsetHeight));
+   const available=Math.max(60,innerH-cal.offsetHeight);
+   const target=S.ratioAuto?available:Math.min(available,Math.max(60,innerH*S.imageRatio/100));
+   image.style.height=px(target);
+   // Keep the calendar at its natural minimum; use spare space for balanced margins.
+   if(!S.ratioAuto&&innerH-target>=cal.offsetHeight){
+     cal.style.height=px(innerH-target);
+     cal.style.display='flex';cal.style.flexDirection='column';cal.style.justifyContent='center';
+   }
  }else{
    const cal=layout.querySelector('.cal-body');
    cal.style.minWidth='0';cal.style.overflow='visible';
    if(cal.scrollHeight>cal.clientHeight+2)cal.style.justifyContent='flex-start';
+ }
+ const ratioWrap=$('image-ratio-wrap');
+ ratioWrap.hidden=S.mode==='year';
+ $('r-img-ratio').disabled=S.ratioAuto;
+ if(S.mode!=='year'){
+   const image=layout.querySelector('.ci');
+   const actual=Math.round(100*(S.mode==='top'?image.offsetHeight/innerH:image.offsetWidth/innerW));
+   $('v-img-ratio').textContent=actual+'%';
+   $('ratio-hint').textContent=!S.ratioAuto&&actual!==S.imageRatio?'已按日历所需空间调整（设定 '+S.imageRatio+'%）':'占卡片内'+(S.mode==='top'?'高度':'宽度')+'，不含边框留白。';
  }
  updateGradientPreview(card);
  checkLayout();
@@ -65,12 +81,12 @@ function checkLayout(){
  const card=$('card'),layout=card.querySelector('.mode-'+S.mode),image=layout.querySelector('.ci'),cal=layout.querySelector('.cal-body');
  layoutWarning='';
  const innerH=card.offsetHeight-2*S.cardPad;
- if(image&&image.offsetHeight<60)layoutWarning='图片区域过小，请减少留白或缩小字号。';
+ if(image&&(image.offsetHeight<60||image.offsetWidth<60))layoutWarning='图片区域过小，请减少留白或缩小字号。';
  if(S.mode==='year'){
    const used=[...layout.children].reduce((sum,el)=>sum+el.offsetHeight,0);
    if(used>innerH+2)layoutWarning='年历内容超出成品，请缩小字号或选择竖版尺寸。';
  }else if(S.mode==='top'){
-   if(image.offsetHeight+cal.offsetHeight>innerH+2||cal.scrollWidth>cal.clientWidth+2)layoutWarning='日历内容超出成品，请缩小字号或减少留白。';
+   if(image.offsetHeight+cal.offsetHeight>innerH+2||cal.scrollWidth>cal.clientWidth+2||cal.scrollHeight>cal.clientHeight+2)layoutWarning='日历内容超出成品，请缩小字号或减少留白。';
  }else if(cal.scrollHeight>cal.clientHeight+2||cal.scrollWidth>cal.clientWidth+2){
    layoutWarning='日历内容超出成品，请缩小字号或更换尺寸。';
  }
@@ -79,7 +95,7 @@ function fitPreview(){
  const preview=$('preview-area'),stage=$('preview-stage'),card=$('card');
  const w=card.offsetWidth,h=card.offsetHeight;if(!w||!h)return;
  const pad=innerWidth<=760?28:48;
- const scale=Math.max(.1,Math.min(1,(preview.clientWidth-pad)/w,(preview.clientHeight-pad-42)/h));
+ const scale=Math.max(.1,Math.min(1,(preview.clientWidth-pad)/w,(preview.clientHeight-pad-78)/h));
  stage.style.width=px(w*scale);stage.style.height=px(h*scale);card.style.transform='scale('+scale+')';
 }
 function updatePreviewMeta(){

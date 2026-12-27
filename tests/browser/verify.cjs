@@ -6,7 +6,7 @@ const http = require('node:http');
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 const root = path.resolve(__dirname, '../..');
-const mime = { '/index.html':'text/html; charset=utf-8', '/studio.js':'application/javascript', '/studio.css':'text/css', '/vendor/html2canvas.min.js':'application/javascript' };
+const mime = { '/index.html':'text/html; charset=utf-8', '/studio.js':'application/javascript', '/workspace.js':'application/javascript', '/studio.css':'text/css', '/vendor/html2canvas.min.js':'application/javascript' };
 const server = http.createServer(async (req,res)=>{
   const url = req.url==='/' ? '/index.html' : req.url;
   if(!mime[url]) { res.writeHead(404);res.end();return; }
@@ -30,7 +30,9 @@ async function compareExport(page,name,dpi=150,dimensions=[900,600]) {
   const card=page.locator('#card');
   const bounds=await card.boundingBox(),picture=await card.locator('.ci').boundingBox();
   assert.ok(bounds&&picture&&picture.width>0&&picture.height>0);
-  const points=[[.2,.25],[.5,.5],[.8,.75]].map(([x,y])=>[(picture.x-bounds.x+x*picture.width)/bounds.width,(picture.y-bounds.y+y*picture.height)/bounds.height]);
+  // Avoid the large centered year title when sampling the background.
+  const samples=await page.evaluate(()=>S.mode==='year')?[[.1,.18],[.5,.08],[.9,.82]]:[[.2,.25],[.5,.5],[.8,.75]];
+  const points=samples.map(([x,y])=>[(picture.x-bounds.x+x*picture.width)/bounds.width,(picture.y-bounds.y+y*picture.height)/bounds.height]);
   // Wait for CSS filter transitions, so the screenshot is the final user-visible preview.
   await page.waitForFunction(()=>document.getAnimations().every(a=>a.playState!=='running'));
   const preview=await raw(await card.screenshot({animations:'disabled'}));
@@ -89,7 +91,64 @@ async function compareExport(page,name,dpi=150,dimensions=[900,600]) {
   await compareExport(page,'portrait 450 DPI',450,[1800,2700]);
   await page.locator('#tab-year').click();
   await compareExport(page,'annual A4 landscape',150,[1754,1240]);
+  console.log('PASS: all 15 existing browser export regression cases');
+  // V1.2: edit history, redo branching, local draft and manual ratio.
+  await page.locator('#tab-top').click();
+  await page.locator('#ratio-auto').uncheck();
+  await setRange(page,'r-img-ratio',35);
+  await page.waitForFunction(()=>document.querySelector('#v-img-ratio').textContent==='35%');
+  await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='草稿已保存');
+  await compareExport(page,'manual portrait image ratio',150,[600,900]);
+  await page.locator('#tab-left').click();
+  await setRange(page,'r-img-ratio',32);
+  await page.waitForFunction(()=>document.querySelector('#v-img-ratio').textContent==='32%');
+  await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='草稿已保存');
+  await compareExport(page,'manual landscape image ratio',150,[900,600]);
+  await page.locator('#undo-btn').click();
+  assert.equal(await page.locator('#r-img-ratio').inputValue(),'35');
+  await page.locator('#redo-btn').click();
+  assert.equal(await page.locator('#r-img-ratio').inputValue(),'32');
+  await page.locator('#undo-btn').click();
+  await setRange(page,'r-img-ratio',40);
+  await page.waitForFunction(()=>document.querySelector('#redo-btn').disabled);
+  assert.equal(await page.locator('#r-img-ratio').inputValue(),'40');
+  await page.locator('#file-input').setInputFiles({name:'test.png',mimeType:'image/png',buffer:image});
+  await page.waitForFunction(()=>S.useUpload===true);
+  await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='草稿已保存');
+  const draftBefore=await page.evaluate(()=>({img:S.uploadedImg,mode:S.mode,ratio:S.imageRatio,brightness:S.br,size:S.size,dpi:document.querySelector('#s-scale').value}));
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已恢复本机草稿');
+  assert.deepEqual(await page.evaluate(()=>({img:S.uploadedImg,mode:S.mode,ratio:S.imageRatio,brightness:S.br,size:S.size,dpi:document.querySelector('#s-scale').value})),draftBefore);
+  assert.equal(await page.locator('#undo-btn').isDisabled(),true);
+  await compareExport(page,'restored photo draft',150,[900,600]);
+  await page.locator('#tab-year').click();
+  assert.equal(await page.locator('#image-ratio-wrap').isVisible(),false);
+  await page.locator('#undo-btn').click();
+  assert.equal(await page.locator('#image-ratio-wrap').isVisible(),true);
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#clear-draft').click();
+  // Dialog is accepted by the handler installed before triggering this action.
+  await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='草稿已清除');
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='编辑后自动保存');
+  assert.equal(await page.evaluate(()=>S.useUpload),false);
+  // A discrete series of 35 edits must retain at most 29 undo steps.
+  await page.evaluate(()=>{
+    const r=document.querySelector('#r-br');
+    for(let n=101;n<=135;n++){r.value=n;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}));}
+  });
+  for(let i=0;i<29;i++)await page.locator('#undo-btn').click();
+  assert.equal(await page.locator('#undo-btn').isDisabled(),true);
+  assert.equal(await page.locator('#r-br').inputValue(),'106');
+  await page.locator('#redo-btn').focus();
+  await page.keyboard.press('Control+Shift+z');
+  assert.equal(await page.locator('#r-br').inputValue(),'107');
+  await page.locator('#tab-top').click();
+  await page.locator('#ratio-auto').uncheck();
+  await setRange(page,'r-img-ratio',75);
+  assert.ok(await page.evaluate(()=>Number.parseInt(document.querySelector('#v-img-ratio').textContent)<=75));
+  assert.ok(await page.evaluate(()=>document.querySelector('#card .mode-top').scrollHeight<=document.querySelector('#card .mode-top').clientHeight+2 || document.querySelector('#export-top').disabled));
   assert.deepEqual(errors,[]);
-  console.log('PASS: all 15 browser export regression cases');
+  console.log('PASS: V1.2 ratio exports, bounded edit history navigation, redo branching, restored photo and settings, year control, clear/reload');
  } finally { await browser?.close();server.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});
