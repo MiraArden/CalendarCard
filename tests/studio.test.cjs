@@ -84,3 +84,31 @@ test('export snapshot keeps the selected gallery background',()=>{
  assert.equal(snapshot.galleryKey,'sakura');
  assert.equal(ctx.backgroundFilter(snapshot),'brightness(60%) contrast(120%) saturate(80%)');
 });
+
+vm.runInContext(fs.readFileSync(path.join(root,'design.js'),'utf8'),ctx);
+test('personal dates validate actual Gregorian dates and recurrence keys',()=>{
+ assert.equal(ctx.validEvent({date:'2028-02-29',label:'闰日',repeat:true}),true);
+ assert.equal(ctx.validEvent({date:'2027-02-29',label:'生日',repeat:false}),false);
+ assert.equal(ctx.validEvent({date:'2027-04-31',label:'旅行',repeat:false}),false);
+ assert.equal(ctx.validEvent({date:'2027-04-30',label:'1234567890123',repeat:false}),false);
+ assert.equal(ctx.validateEvents([{date:'2027-05-01',label:'A',repeat:true},{date:'2028-05-01',label:'B',repeat:true}]),false);
+});
+test('exact year date overrides annual date; leap day does not shift',()=>{
+ const events=[{date:'2028-02-29',label:'闰日',repeat:true},{date:'2032-02-29',label:'特殊闰日',repeat:false}];
+ assert.equal(ctx.eventForDate(events,2032,2,29).label,'特殊闰日');
+ assert.equal(ctx.eventForDate(events,2027,2,28),undefined);
+ assert.equal(ctx.eventForDate(events,2028,2,29).label,'闰日');
+ assert.match(ctx.eventMark({label:'<tag>'},false,'#334455'),/&lt;tag&gt;/);
+});
+test('local color recommendations are deterministic and meet 4.5:1 contrast',()=>{
+ const samples=Uint8Array.from([240,220,190,255,121,10,45,255,55,155,40,255,0,0,0,0]);
+ const palettes=ctx.recommendPalettes(samples);
+ assert.equal(palettes.length,3);
+ assert.equal(JSON.stringify(palettes),JSON.stringify(ctx.recommendPalettes(samples)));
+ const rgb=hex=>hex.slice(1).match(/../g).map(x=>parseInt(x,16));
+ for(const p of palettes){
+   assert.ok(ctx.contrastRatio(rgb(p.ink),rgb(p.bg))>=4.5);
+   assert.ok(ctx.contrastRatio(rgb(p.accent),rgb(p.bg))>=4.5);
+ }
+ assert.throws(()=>ctx.recommendPalettes(Uint8Array.from([1,2,3,0])),/像素/);
+});

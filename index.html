@@ -394,6 +394,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
       <div class="sec-title">样式预设</div>
       <div style="font-size:11px;color:var(--text-light);margin-bottom:10px;line-height:1.6">保存排版、字体、颜色等视觉设定，不含图片。每月换图后一键还原整套风格。</div>
       <div class="template-grid" id="template-grid"></div>
+      <div class="palette-panel">
+        <button class="reset-img-btn" id="extract-palette" type="button">从当前图片提取配色</button>
+        <div id="palette-options" class="palette-options"></div>
+        <p id="palette-status" class="gallery-label" role="status"></p>
+      </div>
       <div class="preset-list" id="preset-list"></div>
       <div class="preset-save-row">
         <input type="text" class="preset-input" id="preset-name" placeholder="为当前样式命名…" maxlength="20">
@@ -634,7 +639,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
       <div class="sub" id="ov-sub">
         <div class="fg" style="margin-bottom:9px">
           <label class="lbl">文字内容</label>
-          <input type="text" class="inp" id="ov-text" placeholder="在此输入..." oninput="render()">
+          <input type="text" class="inp" id="ov-text" maxlength="500" placeholder="在此输入..." oninput="render()">
         </div>
         <!-- 区域选择 -->
         <label class="lbl" style="display:block;margin-bottom:6px">放置区域</label>
@@ -705,6 +710,29 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
           <span class="lbl">文字颜色</span>
         </div>
       </div>
+    </div>
+
+    <div class="sec" id="events-sec">
+      <div class="sec-title">专属纪念日</div>
+      <div class="fg"><label class="lbl" for="event-date">日期</label>
+        <input type="date" id="event-date" data-workspace-ignore min="2026-01-01" max="2035-12-31" class="inp"></div>
+      <div class="fg"><label class="lbl" for="event-label">名称（最多 12 字）</label>
+        <input type="text" id="event-label" data-workspace-ignore maxlength="24" class="inp" placeholder="生日、旅行、纪念日…"></div>
+      <label class="ratio-auto"><input type="checkbox" id="event-repeat" data-workspace-ignore> 每年重复</label>
+      <div class="project-actions"><button class="reset-img-btn" id="event-add" type="button">添加纪念日</button><button class="reset-img-btn" id="event-cancel" type="button" hidden>取消编辑</button></div>
+      <p id="event-status" class="gallery-label" role="status"></p>
+      <div id="event-list" class="event-list"></div>
+    </div>
+
+    <div class="sec" id="project-sec">
+      <div class="sec-title">项目文件</div>
+      <p class="gallery-label">将照片、日历设计与纪念日一起保存为可再次编辑的项目文件。</p>
+      <div class="project-actions">
+        <button class="reset-img-btn" id="project-save" type="button">保存项目 JSON</button>
+        <button class="reset-img-btn" id="project-open" type="button">打开项目 JSON</button>
+      </div>
+      <input type="file" id="project-file" data-workspace-ignore accept=".json,application/json" hidden>
+      <p id="project-status" class="gallery-label" role="status"></p>
     </div>
 
     <!-- 导出 -->
@@ -893,7 +921,7 @@ const S = {
   // 颜色
   textColor:'#1c1a17', accentColor:'#c9a96e', bgColor:'#ffffff', yearColor:'#1c1a17',
   // 日历标注
-  calAnnotation:'holiday',
+  calAnnotation:'holiday', events:[],
   // 文字叠加
   ovOn:false, ovText:'', ovArea:'img', ovImgPos:'bl', ovSize:18, ovColor:'#ffffff', ovDir:'h', ovFont:'',
 };
@@ -1047,7 +1075,7 @@ function readState(){
   S.calAnnotation = (document.querySelector('input[name=cal-ann]:checked')||{value:'holiday'}).value;
   S.ovText     = document.getElementById('ov-text').value;
   S.ovArea     = document.querySelector('input[name=ov-area]:checked').value;
-  S.ovSize     = document.getElementById('ov-sz').value;
+  S.ovSize     = Math.max(10,Math.min(72,Number(document.getElementById('ov-sz').value)||18));
   S.ovColor    = document.getElementById('ov-col').value;
   S.ovDir      = (document.querySelector('input[name=ov-dir]:checked')||{value:'h'}).value;
   S.ovFont     = document.getElementById('ov-font').value;
@@ -1149,6 +1177,8 @@ function buildMiniMonth(y,m){
         sub=`<span style="display:block;font-size:${lnSz}px;color:${lc};line-height:1;text-align:center;font-family:${S.font}">${LUNAR_DAYS[ld.day-1]}</span>`;
       }
     }
+    const event=eventForDate(S.events,y,m,d);
+    if(event)sub=eventMark(event,true,S.accentColor);
     h+=`<div class="md${sun?' sun':''}" style="color:${col};font-family:${dFont};font-weight:${dW};font-size:${mds}px;position:relative;line-height:1.15">${d}${sub}</div>`;
   }
   return h;
@@ -1192,7 +1222,9 @@ function buildMonth(y,m){
         extra=`<span style="display:block;font-size:${lunarSz}px;color:${lc};line-height:1.1;text-align:center;font-family:${S.font};font-weight:400">${LUNAR_DAYS[ld.day-1]}</span>`;
       }
     }
-    h+=`<div class="${cls}" style="${st};position:relative">${d}${extra}</div>`;
+    const event=eventForDate(S.events,y,m,d);
+    if(event)extra=eventMark(event,false,S.accentColor);
+    h+=`<div class="${cls}${event?' custom-day':''}" style="${st};position:relative">${d}${extra}</div>`;
   }
   h+='</div>';
   return h;
@@ -1565,12 +1597,14 @@ function renderPresetList(){
 ══════════════════════════════════════════════ */
 </script>
 <script src="studio.js"></script>
+<script src="design.js"></script>
 <script src="workspace.js"></script>
 <script>
 setupEditor();
 init();
 renderPresetList();
 setupWorkspace();
+setupDesign();
 </script>
 </body>
 </html>

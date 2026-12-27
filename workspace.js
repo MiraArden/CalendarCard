@@ -1,6 +1,7 @@
 'use strict';
 // One local draft per browser origin, plus bounded in-memory edit history.
 const DRAFT_DB='calendarcard-workspace', DRAFT_STORE='drafts', DRAFT_KEY='current';
+const PROJECT_LIMIT=40*1024*1024;
 const HISTORY_LIMIT=30, PHOTO_HISTORY_LIMIT=64*1024*1024;
 function openDraftDB(){
  return new Promise((resolve,reject)=>{
@@ -20,14 +21,15 @@ function draftTransaction(db,mode,action){
 }
 function setupWorkspace(){
  const controls=[...document.querySelectorAll('.sidebar input[id],.sidebar select[id],.sidebar textarea[id]')]
-   .filter(e=>!['file-input','preset-name'].includes(e.id));
+   .filter(e=>!['file-input','preset-name'].includes(e.id)&&!e.hasAttribute('data-workspace-ignore'));
  const stateKeys=['mode','galleryKey','useUpload','uploadedImg','align','yearPos','ovImgPos'];
  const checked=e=>['checkbox','radio'].includes(e.type);
  function capture(){
    const fields=Object.fromEntries(controls.map(e=>[e.id,checked(e)?e.checked:e.value]));
+   fields['ov-sz']=String(Math.max(10,Math.min(72,Number(fields['ov-sz'])||18)));
    const state=Object.fromEntries(stateKeys.map(k=>[k,S[k]]));
    if(!state.useUpload)state.uploadedImg=null;
-   return {version:1,fields,state,lastMonthSize,yearCardSize};
+   return {version:1,fields,state,lastMonthSize,yearCardSize,events:S.events.map(e=>({...e}))};
  }
  function same(a,b){
    if(!a||!b||a.state.uploadedImg!==b.state.uploadedImg)return false;
@@ -40,6 +42,8 @@ function setupWorkspace(){
      &&['left','center','right'].includes(d.state.align)
      &&(Object.hasOwn(POS_STYLE,d.state.yearPos)||['cal-l','cal-c','cal-r'].includes(d.state.yearPos))
      &&Object.hasOwn(POS_STYLE,d.state.ovImgPos)
+     &&(!Object.hasOwn(d,'events')||validateEvents(d.events))
+     &&typeof d.state.useUpload==='boolean'
      &&(!d.state.useUpload||(typeof d.state.uploadedImg==='string'&&/^data:image\/[\w.+-]+;base64,[a-z0-9+/=]+$/i.test(d.state.uploadedImg)));
  }
  let history=[capture()],cursor=0,timer,restoring=false,db,ready=false,operation=0,changed=false;
@@ -96,6 +100,8 @@ function setupWorkspace(){
        if(!group.some(e=>e.checked))group[0].checked=true;
      }
      for(const k of stateKeys)S[k]=d.state[k];
+     S.events=(d.events||[]).map(e=>({date:e.date,label:e.label,repeat:e.repeat}));
+     resetEventEditor();syncEventList();
      lastMonthSize=Object.hasOwn(PRINT_SIZES,d.lastMonthSize)?d.lastMonthSize:'4x6';
      yearCardSize=Object.hasOwn(PRINT_SIZES,d.yearCardSize)?d.yearCardSize:'land-a4';
      for(const k of ['br','ct','st','zm','ix','iy']){
@@ -117,6 +123,63 @@ function setupWorkspace(){
    if(next<0||next>=history.length)return;
    if(restore(history[next])){cursor=next;buttons();save(history[cursor]);}
  }
+ function validateProject(d){
+   if(!valid(d)||!Object.hasOwn(PRINT_SIZES,d.lastMonthSize)||!Object.hasOwn(PRINT_SIZES,d.yearCardSize))return false;
+   if(!d.state.useUpload&&d.state.uploadedImg!==null)return false;
+   for(const el of controls){
+     const value=d.fields[el.id];
+     if(checked(el)){if(typeof value!=='boolean')return false;}
+     else if(typeof value!=='string')return false;
+     else if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===value))return false;
+     else if(el.type==='color'&&!/^#[0-9a-f]{6}$/i.test(value))return false;
+     else if(['range','number'].includes(el.type)&&(!/^\d+(?:\.\d+)?$|^-\d+(?:\.\d+)?$/.test(value)||Number(value)<Number(el.min)||Number(value)>Number(el.max)))return false;
+     else if(el.type==='text'&&value.length>4096)return false;
+   }
+   for(const name of new Set(controls.filter(e=>e.type==='radio').map(e=>e.name))){
+     if(controls.filter(e=>e.name===name&&d.fields[e.id]).length!==1)return false;
+   }
+   return true;
+ }
+ async function validateProjectPhoto(d){
+   if(!d.state.useUpload)return;
+   const img=new Image();
+   await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(Error('项目照片无法读取'));img.src=d.state.uploadedImg;});
+   if(img.naturalWidth*img.naturalHeight>60000000)throw Error('项目照片超过 6000 万像素');
+ }
+ const projectStatus=message=>$('project-status').textContent=message;
+ $('project-save').onclick=async()=>{
+   $('project-save').disabled=true;projectStatus('正在生成项目…');
+   try{
+     commit();const snapshot=capture();
+     if(!validateProject(snapshot))throw Error('当前设计包含无效设置，请检查后重试。');
+     const json=JSON.stringify({format:'CalendarCard',version:1,project:snapshot});
+     const blob=new Blob([json],{type:'application/json'});
+     if(blob.size>PROJECT_LIMIT)throw Error('项目文件超过 40 MiB，请先压缩图片。');
+     await validateProjectPhoto(snapshot);
+     const url=URL.createObjectURL(blob),link=document.createElement('a');
+     link.href=url;link.download='CalendarCard-'+dateKey(snapshot.fields['s-year'],snapshot.fields['s-month'],1).slice(0,7)+'.json';link.click();
+     setTimeout(()=>URL.revokeObjectURL(url),30000);projectStatus('项目文件已生成');
+   }catch(err){projectStatus(err.message);}
+   finally{$('project-save').disabled=false;}
+ };
+ $('project-open').onclick=()=>$('project-file').click();
+ $('project-file').onchange=async e=>{
+   const file=e.target.files[0];e.target.value='';if(!file)return;
+   const initial=capture();
+   $('project-open').disabled=true;projectStatus('正在检查项目…');
+   try{
+     if(file.size>PROJECT_LIMIT)throw Error('项目文件超过 40 MiB');
+     const payload=JSON.parse(await file.text());
+     if(payload?.format!=='CalendarCard'||payload.version!==1||!validateProject(payload.project))throw Error('项目格式不兼容或数据无效');
+     const d=payload.project;
+     await validateProjectPhoto(d);
+     if(!same(initial,capture()))throw Error('检查期间画布已修改，请重新打开项目');
+     commit();
+     if(!restore(d))throw Error('项目恢复失败');
+     commit();projectStatus('项目已打开，可撤销此次导入');
+   }catch(err){projectStatus(err instanceof SyntaxError?'无法解析 JSON 项目文件':err.message);}
+   finally{$('project-open').disabled=false;}
+ };
  $('undo-btn').onclick=()=>navigate(-1);
  $('redo-btn').onclick=()=>navigate(1);
  $('clear-draft').onclick=async()=>{

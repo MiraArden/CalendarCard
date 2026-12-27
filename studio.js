@@ -253,7 +253,10 @@ doExport=async function(){
 const BUILTIN_STYLES=[
  {name:'经典书页',ink:'#312d25',accent:'#ad905c',bg:'#fffdfa',font:"'Playfair Display',serif"},
  {name:'现代极简',ink:'#202124',accent:'#677a8f',bg:'#f8f9fa',font:"'Inter',sans-serif"},
- {name:'东方墨色',ink:'#263c30',accent:'#a36b45',bg:'#f4efe4',font:"'Noto Serif SC',serif"}
+ {name:'东方墨色',ink:'#263c30',accent:'#a36b45',bg:'#f4efe4',font:"'Noto Serif SC',serif"},
+ {name:'海盐蓝调',ink:'#1f3b4c',accent:'#426c87',bg:'#eef5f7',font:"'Montserrat',sans-serif"},
+ {name:'复古胶片',ink:'#4c3528',accent:'#9b5739',bg:'#f5ead7',font:"'Cormorant Garamond',serif"},
+ {name:'植物图鉴',ink:'#233d31',accent:'#52734e',bg:'#f0f3e8',font:"'Noto Serif SC',serif"}
 ];
 function applyBuiltin(i){
  const p=BUILTIN_STYLES[i];
