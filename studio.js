@@ -1,0 +1,194 @@
+'use strict';
+// Enhancements layered on the existing editor, retaining original controls and saved presets.
+const PRINT_SIZES={
+ '4x6':[4,6],'5x7':[5,7],a5:[148/25.4,210/25.4],a4:[210/25.4,297/25.4],
+ sq:[6,6],'land-4x6':[6,4],'land-5x7':[7,5],'land-a5':[210/25.4,148/25.4],'land-a4':[297/25.4,210/25.4]
+};
+const $=id=>document.getElementById(id);
+const px=(n)=>n+'px';
+function printDimensions(size,mode,dpi=300){
+ const [inW,inH]=PRINT_SIZES[size]||PRINT_SIZES['4x6'];
+ const w=mode==='year'?840:inW>inH?600:400;
+ return {w,h:w*inH/inW,inW,inH,pixelW:Math.round(inW*dpi),pixelH:Math.round(inH*dpi)};
+}
+function orientedSize(size,mode){
+ if(size==='sq'||mode==='year')return size;
+ const base=size.replace(/^land-/,'');
+ return mode==='left'?'land-'+base:base;
+}
+function escapeHtml(value){
+ return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+let lastMonthSize='4x6',yearCardSize='land-a4',layoutWarning='',exporting=false;
+const legacyMode=setMode;
+setMode=function(mode){
+ if(S.mode==='year')yearCardSize=S.size;
+ else lastMonthSize=S.size;
+ $('s-size').value=mode==='year'?yearCardSize:orientedSize(lastMonthSize,mode);
+ legacyMode(mode);
+ $('size-fg').style.display='';
+};
+const legacyRender=render;
+render=function(){
+ // Keep both existing orientations usable with either month layout.
+ const size=$('s-size').value||'4x6';
+ const d=printDimensions(size,S.mode);
+ const p=Number($('r-pad').value),innerW=d.w-2*p,innerH=d.h-2*p;
+ SIZES[size]={w:innerW,imgH:Math.max(40,innerH*.46),cardH:innerH,calP:Math.round(Math.min(24,innerW*.05)),imgW:48,mode:'landscape'};
+ legacyRender();
+ const card=$('card'),layout=card.querySelector('.mode-'+S.mode);
+ card.style.width=px(d.w);card.style.height=px(d.h);
+ card.style.transform='none';
+ layout.style.height=px(innerH);
+ layout.style.width=px(innerW);
+ if(S.mode==='year'){
+   const banner=layout.firstElementChild;
+   banner.classList.add('ci');
+   banner.style.flexShrink='0';
+   const rest=[...layout.children].slice(1).reduce((sum,el)=>sum+el.offsetHeight,0);
+   banner.style.height=px(Math.max(60,Math.min(S.yrImgH,innerH-rest)));
+   const grid=layout.querySelector('.months-grid');grid.style.flex='1';grid.style.minHeight='min-content';
+ }else if(S.mode==='top'){
+   const cal=layout.querySelector('.cal-body'),image=layout.querySelector('.ci');
+   image.style.height=px(Math.max(60,innerH-cal.offsetHeight));
+ }else{
+   const cal=layout.querySelector('.cal-body');
+   cal.style.minWidth='0';cal.style.overflow='visible';
+   if(cal.scrollHeight>cal.clientHeight+2)cal.style.justifyContent='flex-start';
+ }
+ checkLayout();
+ fitPreview();
+ updatePreviewMeta();
+};
+function checkLayout(){
+ const card=$('card'),layout=card.querySelector('.mode-'+S.mode),image=layout.querySelector('.ci'),cal=layout.querySelector('.cal-body');
+ layoutWarning='';
+ const innerH=card.offsetHeight-2*S.cardPad;
+ if(image&&image.offsetHeight<60)layoutWarning='图片区域过小，请减少留白或缩小字号。';
+ if(S.mode==='year'){
+   const used=[...layout.children].reduce((sum,el)=>sum+el.offsetHeight,0);
+   if(used>innerH+2)layoutWarning='年历内容超出成品，请缩小字号或选择竖版尺寸。';
+ }else if(S.mode==='top'){
+   if(image.offsetHeight+cal.offsetHeight>innerH+2||cal.scrollWidth>cal.clientWidth+2)layoutWarning='日历内容超出成品，请缩小字号或减少留白。';
+ }else if(cal.scrollHeight>cal.clientHeight+2||cal.scrollWidth>cal.clientWidth+2){
+   layoutWarning='日历内容超出成品，请缩小字号或更换尺寸。';
+ }
+}
+function fitPreview(){
+ const preview=$('preview-area'),stage=$('preview-stage'),card=$('card');
+ const w=card.offsetWidth,h=card.offsetHeight;if(!w||!h)return;
+ const pad=innerWidth<=760?28:48;
+ const scale=Math.max(.1,Math.min(1,(preview.clientWidth-pad)/w,(preview.clientHeight-pad-42)/h));
+ stage.style.width=px(w*scale);stage.style.height=px(h*scale);card.style.transform='scale('+scale+')';
+}
+function updatePreviewMeta(){
+ const dpi=Number($('s-scale').value)||300,d=printDimensions(S.size,S.mode,dpi);
+ const meta=$('preview-meta');
+ meta.textContent=layoutWarning|| (d.inW*25.4).toFixed(1)+' × '+(d.inH*25.4).toFixed(1)+' mm · '+d.pixelW+' × '+d.pixelH+' px · '+dpi+' DPI';
+ meta.classList.toggle('warn',!!layoutWarning);
+ for(const id of ['export-btn','export-top'])$(id).disabled=exporting||!!layoutWarning;
+}
+function crc32(bytes){
+ let crc=0xffffffff;
+ for(const b of bytes){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+ return (crc^0xffffffff)>>>0;
+}
+async function pngWithDpi(blob,dpi){
+ const source=new Uint8Array(await blob.arrayBuffer()),ppm=Math.round(dpi/.0254);
+ const chunk=new Uint8Array(21),v=new DataView(chunk.buffer);
+ v.setUint32(0,9);chunk.set([112,72,89,115],4);v.setUint32(8,ppm);v.setUint32(12,ppm);chunk[16]=1;v.setUint32(17,crc32(chunk.subarray(4,17)));
+ const result=[source.slice(0,8)];let pos=8;
+ while(pos+12<=source.length){
+   const len=new DataView(source.buffer,pos,4).getUint32(0),end=pos+len+12;
+   if(end>source.length)throw Error('PNG 数据不完整');
+   const type=String.fromCharCode(...source.subarray(pos+4,pos+8));
+   if(type!=='pHYs')result.push(source.subarray(pos,end));
+   if(type==='IHDR')result.push(chunk);
+   pos=end;
+ }
+ return new Blob(result,{type:'image/png'});
+}
+function coverCrop(w,h,imgW,imgH,zoom,ix,iy){
+ const ratio=Math.max(w/imgW,h/imgH)*zoom/100;
+ const width=imgW*ratio,height=imgH*ratio;
+ return {x:(w-width)/2+w*ix/100,y:(h-height)/2+h*iy/100,width,height};
+}
+// html2canvas does not fully support CSS filter; flatten uploaded photographs before export.
+async function flattenUploadedPhoto(copy,scale){
+ if(!S.useUpload||!S.uploadedImg)return;
+ const source=new Image();
+ await new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(Error('照片无法读取'));source.src=S.uploadedImg;});
+ for(const inner of copy.querySelectorAll('.ci-inner')){
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(inner.clientWidth*scale));
+   canvas.height=Math.max(1,Math.round(inner.clientHeight*scale));
+   const context=canvas.getContext('2d'),crop=coverCrop(canvas.width,canvas.height,source.naturalWidth,source.naturalHeight,S.zm,S.ix,S.iy);
+   context.filter='brightness('+S.br+'%) contrast('+S.ct+'%) saturate('+S.st+'%)';
+   context.drawImage(source,crop.x,crop.y,crop.width,crop.height);
+   inner.style.backgroundImage='url('+canvas.toDataURL('image/png')+')';
+   inner.style.backgroundSize='100% 100%';inner.style.backgroundPosition='center';
+   inner.style.filter='none';inner.style.transform='none';
+ }
+}
+doExport=async function(){
+ if(exporting)return;
+ render();if(layoutWarning)return;
+ if(typeof html2canvas!=='function'){alert('导出组件未加载，请检查网络后刷新。');return;}
+ exporting=true;
+ const buttons=[$('export-btn'),$('export-top')];
+ buttons.forEach(b=>{b.disabled=true;b.textContent='生成中…';});
+ let host;
+ try{
+   if(document.fonts?.ready)await document.fonts.ready;
+   render();if(layoutWarning)throw Error(layoutWarning);
+   const dpi=Number($('s-scale').value)||300,d=printDimensions(S.size,S.mode,dpi);
+   host=document.createElement('div');host.style.cssText='position:fixed;left:0;top:0;z-index:-100;pointer-events:none;';
+   const copy=$('card').cloneNode(true);copy.id='export-card';copy.style.transform='none';copy.style.boxShadow='none';host.append(copy);document.body.append(host);
+   await flattenUploadedPhoto(copy,d.pixelW/d.w);
+   const canvas=await html2canvas(copy,{scale:d.pixelW/d.w,width:d.w,height:d.h,useCORS:true,allowTaint:false,backgroundColor:null,logging:false});
+   const exact=document.createElement('canvas');exact.width=d.pixelW;exact.height=d.pixelH;exact.getContext('2d').drawImage(canvas,0,0,exact.width,exact.height);
+   const blob=await new Promise((ok,no)=>exact.toBlob(b=>b?ok(b):no(Error('图片生成失败')),'image/png'));
+   const output=await pngWithDpi(blob,dpi),url=URL.createObjectURL(output);
+   const suffix=S.mode==='year'?S.year+'年历':S.year+'年'+S.month+'月';
+   const link=document.createElement('a');link.download='日历卡片_'+suffix+'_'+dpi+'dpi.png';link.href=url;link.click();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }catch(err){console.error(err);alert('导出时遇到问题：'+err.message);}
+ finally{host?.remove();exporting=false;buttons[0].textContent='导出高清图片';buttons[1].textContent='导出 PNG';updatePreviewMeta();}
+};
+const BUILTIN_STYLES=[
+ {name:'经典书页',ink:'#312d25',accent:'#ad905c',bg:'#fffdfa',font:"'Playfair Display',serif"},
+ {name:'现代极简',ink:'#202124',accent:'#677a8f',bg:'#f8f9fa',font:"'Inter',sans-serif"},
+ {name:'东方墨色',ink:'#263c30',accent:'#a36b45',bg:'#f4efe4',font:"'Noto Serif SC',serif"}
+];
+function applyBuiltin(i){
+ const p=BUILTIN_STYLES[i];
+ for(const [id,val] of Object.entries({'c-text':p.ink,'c-accent':p.accent,'c-hyr':p.accent,'c-bg':p.bg,'s-font':p.font,'s-day-font':''}))$(id).value=val;
+ render();
+}
+function setupEditor(){
+ document.querySelectorAll('.sidebar>.sec').forEach((section,i)=>{
+   const title=section.querySelector('.sec-title');if(!title)return;
+   const details=document.createElement('details');details.className=section.className;details.id=section.id;details.style.cssText=section.style.cssText;
+   details.open=[0,1,2,4].includes(i);
+   const summary=document.createElement('summary');summary.textContent=title.textContent;details.append(summary);
+   [...section.childNodes].filter(n=>n!==title).forEach(n=>details.append(n));section.replaceWith(details);
+ });
+ $('gallery').innerHTML=Object.entries(GALLERY_PRESETS).map(([key,p])=>'<button class="gitem'+(key===S.galleryKey?' on':'')+'" aria-label="'+p.name+'" title="'+p.name+'" onclick="selectGallery(\''+key+'\')" style="background:'+p.bg+'"></button>').join('');
+ $('template-grid').innerHTML=BUILTIN_STYLES.map((p,i)=>'<button class="template" onclick="applyBuiltin('+i+')"><span class="template-sample"><i style="background:'+p.accent+'"></i><b style="font-family:'+p.font+';background:'+p.bg+';color:'+p.ink+'">JAN.</b></span>'+p.name+'</button>').join('');
+ const card=$('card');let drag=null;
+ function updateImage(k,value){const el=$('r-'+k);el.value=Math.max(Number(el.min),Math.min(Number(el.max),Math.round(value)));onSlider(k);}
+ card.addEventListener('pointerdown',e=>{
+   const image=e.target.closest('.ci');if(!image||e.button!==0)return;
+   const r=image.getBoundingClientRect();drag={image,x:e.clientX,y:e.clientY,ix:S.ix,iy:S.iy,w:r.width,h:r.height};
+   image.classList.add('dragging');card.setPointerCapture(e.pointerId);e.preventDefault();
+ });
+ card.addEventListener('pointermove',e=>{
+   if(!drag)return;
+   updateImage('ix',drag.ix+(e.clientX-drag.x)/drag.w*100);updateImage('iy',drag.iy+(e.clientY-drag.y)/drag.h*100);
+ });
+ const end=()=>{drag?.image.classList.remove('dragging');drag=null;};
+ card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);card.addEventListener('lostpointercapture',end);
+ card.addEventListener('wheel',e=>{if(!e.target.closest('.ci'))return;e.preventDefault();updateImage('zm',S.zm-(e.deltaY>0?5:-5));},{passive:false});
+ new ResizeObserver(fitPreview).observe($('preview-area'));
+ document.fonts?.ready.then(()=>render());
+}
