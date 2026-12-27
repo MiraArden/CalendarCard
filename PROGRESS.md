@@ -6,3 +6,5 @@
 - Main remains unchanged. Continue from BACKLOG.md; never assume previous tool session or local files survive.
 
 - V2.2 pushed: remote 5968e06, Vercel success. V2.3 portable template library implemented, focused and full Chromium regressions and 26 unit tests passed; see QA-V2.3. Next: V2.4 offline shell/accessibility.
+
+- V2.3 pushed: remote fcb5f4f, Vercel success. V2.4 offline shell, update wait, and accessible annual dialogs implemented. See QA-V2.4 for tests. Next: V3.0 time creation.

@@ -269,7 +269,9 @@ function setupAnnual(){
    project.months=project.months.map((p,i)=>i===project.selected?p:synchronizeAnnual(source,p));
    paint();write();message('已同步样式（跨月同步不可用单月撤销）。');
  };
+ let returnFocus=null;
  function lock(){
+   returnFocus=document.activeElement;
    busy=true;cancelled=false;
    $('annual-progress').hidden=false;$('annual-progress-bar').value=0;
    document.querySelector('.app').inert=true;document.querySelector('.hdr').inert=true;
@@ -278,9 +280,13 @@ function setupAnnual(){
  function unlock(){
    busy=false;$('annual-progress').hidden=true;
    document.querySelector('.app').inert=false;document.querySelector('.hdr').inert=false;paint();
+   if(returnFocus?.isConnected&&!returnFocus.disabled&&returnFocus.getClientRects().length)returnFocus.focus({preventScroll:true});
+   returnFocus=null;
  }
  function progress(text,i){$('annual-progress-text').textContent=text;$('annual-progress-bar').value=i;}
  $('annual-cancel').onclick=()=>{cancelled=true;$('annual-cancel').disabled=true;$('annual-progress-text').textContent='正在取消…';};
+ function dialogTab(e){if(e.key!=='Tab')return;const buttons=[...e.currentTarget.querySelectorAll('button:not(:disabled)')];if(!buttons.length){e.preventDefault();return;}const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+ $('annual-progress').addEventListener('keydown',e=>{dialogTab(e);if(e.key==='Escape'){e.preventDefault();if(!$('annual-cancel').disabled)$('annual-cancel').click();}});
  const ensure=()=>{if(cancelled)throw Error('操作已取消');};
  $('annual-batch').onclick=()=>{if(!exporting&&!busy&&canChange())$('annual-photos').click();};
  $('annual-photos').onchange=async e=>{
@@ -326,7 +332,7 @@ function setupAnnual(){
  }
  $('annual-overview-close').onclick=closeOverview;
  $('annual-overview-dialog').addEventListener('keydown',e=>{
-   if(e.key==='Escape'){e.preventDefault();closeOverview();}
+   dialogTab(e);if(e.key==='Escape'){e.preventDefault();closeOverview();}
  });
  $('annual-overview').onclick=async()=>{
    if(!active||busy||exporting||!canChange())return;

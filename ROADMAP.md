@@ -5,7 +5,7 @@
 | V2.1 | Annual project library and rendered overview | Done |
 | V2.2 | Physical-size A4/A3 imposition with crop marks, 300 DPI export validation | Done; 300 DPI 4×6 verified |
 | V2.3 | Portable original style templates, management, safe import/export | Done |
-| V2.4 | Mobile interaction, PWA/offline shell, accessibility and browser coverage | Next |
-| V3.0 | Personal time creation: challenge, memory, wallpaper, habit tracking and capsule modes | Planned, split into testable increments |
+| V2.4 | Mobile interaction, PWA/offline shell, accessibility | Implemented; Safari/Firefox and device install pending |
+| V3.0 | Personal time creation: challenge, memory, wallpaper, habit tracking and capsule modes | Next, split into testable increments |
 
 Keep the product local-first and useful without accounts. Avoid feature scope expansion for its own sake. Release-ready means actual tests, clear limitations, updated docs, verified PR and deployment; production merge requires owner approval.

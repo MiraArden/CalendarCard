@@ -2,9 +2,9 @@
 
 将照片、颜色和日历组合成可以打印、收藏与分享的个性化作品。CalendarCard 是无需注册或构建的轻量级纯前端编辑器，保留米白与香槟金的视觉风格。
 
-[正式站点](https://calendarcard.vercel.app/) · [V2.3 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V2.3.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
+[正式站点](https://calendarcard.vercel.app/) · [V2.4 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V2.4.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
 
-> 当前开发版本：**V2.3**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
+> 当前开发版本：**V2.4**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
 
 ## 核心功能
 
@@ -20,6 +20,7 @@
 - **打印拼版**：全年卡片按原物理尺寸排入 A4/A3 横向或纵向纸张，提供可选矢量裁切线、页数估算及纸张适配检查。
 - **精确导出**：150 / 300 / 450 DPI PNG，包含 pHYs 分辨率元数据；留白纳入成品尺寸、超出内容时禁止导出。
 - **预览与成品一致性**：照片与渐变均通过 Canvas 合成颜色和裁剪；导出使用独立状态快照，生成期间继续编辑不会改变当前文件。
+- **离线编辑**：HTTPS/localhost 首次联网缓存应用静态资源后可断网打开、恢复本机稿件并导出；新版本等待本站旧页面关闭，不自动打断编辑。
 - **响应式编辑**：桌面与窄屏布局、自动适配预览、折叠设置、固定导出入口。
 
 ## 快速开始
@@ -38,6 +39,10 @@ python -m http.server 8000
 4. 展开设置修改日历标题、标注、字体和颜色；在「专属纪念日」添加个人日期。
 5. 查看画布下方的毫米、像素及 DPI 信息。若出现溢出提示，先减少留白或字号。
 6. 选择 150 / 300 / 450 DPI，点击顶部「导出 PNG」。
+
+### 离线使用与版本更新（V2.4）
+
+在 HTTPS 或 localhost 首次联网访问，等待作品区显示「离线缓存已就绪」。此后同一浏览器可断网刷新或打开站点，使用本地草稿、样式模板及导出；外部字体不可用时使用系统回退。支持安装清单和原创应用图标，能否出现安装入口由浏览器决定。新版本缓存完毕时提示先保存作品，再关闭本站所有页面并重新打开；不会自动刷新或清理个人作品。Service Worker 仅缓存 11 项同源应用静态资源，不缓存照片、用户下载、外部字体或 Analytics。浏览器清理站点数据、无痕配额、缓存驱逐后需要重新联网。更新应用静态资源时必须递增 sw.js 的 SHELL_VERSION。
 
 ### 草稿与编辑历史
 
@@ -103,6 +108,8 @@ CalendarCard/
 ├── design.js                  # 本地配色算法、纪念日管理及渲染标记
 ├── annual.js                  # 全年作品库、真实成品总览、ZIP/PDF 打包、跨月工作流
 ├── templates.js               # 便携样式模板、字段白名单与管理
+├── sw.js / pwa.js             # 版本化离线应用缓存、更新提示
+├── manifest.webmanifest / icon.svg # 安装清单与应用图标
 ├── vendor/
 │   ├── html2canvas.min.js     # 固定版本 1.4.1
 │   └── html2canvas.LICENSE.txt
@@ -117,7 +124,8 @@ CalendarCard/
     ├── QA-V2.0.md
     ├── QA-V2.1.md
     ├── QA-V2.2.md
-    └── QA-V2.3.md
+    ├── QA-V2.3.md
+    └── QA-V2.4.md
 ```
 
 导出流程：读取参数 → 检查溢出 → 创建冻结状态及独立卡片副本 → 将照片或渐变按目标像素绘制并应用相同裁剪/滤镜 → html2canvas 合成卡片 → 精确像素重采样 → 写入 PNG 物理分辨率元数据 → 浏览器下载。
@@ -140,9 +148,9 @@ npm --prefix tests/browser run install-browser
 npm --prefix tests/browser test
 ```
 
-独立便携模板回归：`node tests/browser/verify-templates.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
+独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
 
-本轮本地验收：**26 项单元测试、20 次单张 PNG 导出、12 张 ZIP 内 PNG、12 页 PDF、6 页 300 DPI 拼版 PDF、12 张成品预览及作品库交互通过**。背景采样最大 RGB 单通道误差为 2/255，详见 [QA-V2.3.md](docs/QA-V2.3.md)。此结果仅适用于已测试的 Chromium 和用例，并不表示不同浏览器、所有字体或任意照片完全一致。
+本轮本地验收：**26 项单元测试、20 次单张 PNG 导出、12 张 ZIP 内 PNG、12 页 PDF、6 页 300 DPI 拼版 PDF、12 张成品预览及作品库交互通过**。背景采样最大 RGB 单通道误差为 2/255，详见 [QA-V2.4.md](docs/QA-V2.4.md)。此结果仅适用于已测试的 Chromium 和用例，并不表示不同浏览器、所有字体或任意照片完全一致。
 
 ## 第三方依赖、隐私与限制
 

@@ -108,3 +108,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .portable-swatches{display:flex;gap:2px;flex:none}
 .portable-swatches span{width:14px;height:14px;border-radius:3px;border:1px solid var(--border)}
 .portable-actions{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;}
+
+@media (pointer:coarse){
+  .annual-month,.annual-overview-month,.project-actions button,.portable-actions button,.workspace-bar button{min-height:44px}
+  .portable-panel summary{min-height:40px}
+  .radio-opt label{min-height:40px;display:grid;place-items:center}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}

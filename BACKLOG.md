@@ -14,8 +14,8 @@
 - [x] Test import/export, old presets, invalid payloads and mobile layout.
 
 ## V2.4
-- [ ] Offline shell/versioned cache, clear update UX.
-- [ ] Keyboard focus, touch controls and narrower layouts.
+- [x] Offline shell/versioned cache, clear update UX.
+- [x] Annual-dialog keyboard focus, coarse-pointer controls and narrow-screen testing.
 - [ ] Actual Safari/Firefox and remote preview validation when available.
 
 ## V3.0
