@@ -95,17 +95,24 @@ function crc32(bytes){
 }
 async function pngWithDpi(blob,dpi){
  const source=new Uint8Array(await blob.arrayBuffer()),ppm=Math.round(dpi/.0254);
+ const signature=[137,80,78,71,13,10,26,10];
+ if(!signature.every((byte,i)=>source[i]===byte))throw Error('无效 PNG 签名');
+ if(!Number.isInteger(ppm)||ppm<=0||ppm>0xffffffff)throw Error('无效 DPI');
  const chunk=new Uint8Array(21),v=new DataView(chunk.buffer);
  v.setUint32(0,9);chunk.set([112,72,89,115],4);v.setUint32(8,ppm);v.setUint32(12,ppm);chunk[16]=1;v.setUint32(17,crc32(chunk.subarray(4,17)));
- const result=[source.slice(0,8)];let pos=8;
+ const result=[source.slice(0,8)];let pos=8,hasHeader=false,hasEnd=false;
  while(pos+12<=source.length){
    const len=new DataView(source.buffer,pos,4).getUint32(0),end=pos+len+12;
    if(end>source.length)throw Error('PNG 数据不完整');
    const type=String.fromCharCode(...source.subarray(pos+4,pos+8));
+   if(!hasHeader&&(type!=='IHDR'||len!==13))throw Error('PNG 缺失有效 IHDR');
+   if(type==='IHDR'){if(hasHeader)throw Error('PNG 存在重复 IHDR');hasHeader=true;}
    if(type!=='pHYs')result.push(source.subarray(pos,end));
    if(type==='IHDR')result.push(chunk);
    pos=end;
+   if(type==='IEND'){if(len!==0)throw Error('无效 PNG IEND');hasEnd=true;break;}
  }
+ if(!hasHeader||!hasEnd||pos!==source.length)throw Error('PNG 数据不完整');
  return new Blob(result,{type:'image/png'});
 }
 function coverCrop(w,h,imgW,imgH,zoom,ix,iy){
@@ -113,17 +120,25 @@ function coverCrop(w,h,imgW,imgH,zoom,ix,iy){
  const width=imgW*ratio,height=imgH*ratio;
  return {x:(w-width)/2+w*ix/100,y:(h-height)/2+h*iy/100,width,height};
 }
+// Snapshot the date, print size, photo data and adjustments before asynchronous export.
+function captureExportSettings(state,dpi){
+ return Object.freeze(Object.fromEntries([...['mode','year','month','size','useUpload','uploadedImg','zm','ix','iy','br','ct','st'].map(key=>[key,state[key]]),['dpi',dpi]]));
+}
+function exportFileName(settings){
+ const suffix=settings.mode==='year'?settings.year+'年历':settings.year+'年'+settings.month+'月';
+ return '日历卡片_'+suffix+'_'+settings.dpi+'dpi.png';
+}
 // html2canvas does not fully support CSS filter; flatten uploaded photographs before export.
-async function flattenUploadedPhoto(copy,scale){
- if(!S.useUpload||!S.uploadedImg)return;
+async function flattenUploadedPhoto(copy,scale,settings){
+ if(!settings.useUpload||!settings.uploadedImg)return;
  const source=new Image();
- await new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(Error('照片无法读取'));source.src=S.uploadedImg;});
+ await new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(Error('照片无法读取'));source.src=settings.uploadedImg;});
  for(const inner of copy.querySelectorAll('.ci-inner')){
    const canvas=document.createElement('canvas');
    canvas.width=Math.max(1,Math.round(inner.clientWidth*scale));
    canvas.height=Math.max(1,Math.round(inner.clientHeight*scale));
-   const context=canvas.getContext('2d'),crop=coverCrop(canvas.width,canvas.height,source.naturalWidth,source.naturalHeight,S.zm,S.ix,S.iy);
-   context.filter='brightness('+S.br+'%) contrast('+S.ct+'%) saturate('+S.st+'%)';
+   const context=canvas.getContext('2d'),crop=coverCrop(canvas.width,canvas.height,source.naturalWidth,source.naturalHeight,settings.zm,settings.ix,settings.iy);
+   context.filter='brightness('+settings.br+'%) contrast('+settings.ct+'%) saturate('+settings.st+'%)';
    context.drawImage(source,crop.x,crop.y,crop.width,crop.height);
    inner.style.backgroundImage='url('+canvas.toDataURL('image/png')+')';
    inner.style.backgroundSize='100% 100%';inner.style.backgroundPosition='center';
@@ -141,16 +156,15 @@ doExport=async function(){
  try{
    if(document.fonts?.ready)await document.fonts.ready;
    render();if(layoutWarning)throw Error(layoutWarning);
-   const dpi=Number($('s-scale').value)||300,d=printDimensions(S.size,S.mode,dpi);
+   const dpi=Number($('s-scale').value)||300,settings=captureExportSettings(S,dpi),d=printDimensions(settings.size,settings.mode,dpi);
    host=document.createElement('div');host.style.cssText='position:fixed;left:0;top:0;z-index:-100;pointer-events:none;';
-   const copy=$('card').cloneNode(true);copy.id='export-card';copy.style.transform='none';copy.style.boxShadow='none';host.append(copy);document.body.append(host);
-   await flattenUploadedPhoto(copy,d.pixelW/d.w);
+   const copy=$('card').cloneNode(true);copy.id='export-card';copy.style.transform='none';copy.style.boxShadow='none';copy.style.position='relative';copy.style.backgroundColor=getComputedStyle($('card')).backgroundColor;host.append(copy);document.body.append(host);
+   await flattenUploadedPhoto(copy,d.pixelW/d.w,settings);
    const canvas=await html2canvas(copy,{scale:d.pixelW/d.w,width:d.w,height:d.h,useCORS:true,allowTaint:false,backgroundColor:null,logging:false});
    const exact=document.createElement('canvas');exact.width=d.pixelW;exact.height=d.pixelH;exact.getContext('2d').drawImage(canvas,0,0,exact.width,exact.height);
    const blob=await new Promise((ok,no)=>exact.toBlob(b=>b?ok(b):no(Error('图片生成失败')),'image/png'));
    const output=await pngWithDpi(blob,dpi),url=URL.createObjectURL(output);
-   const suffix=S.mode==='year'?S.year+'年历':S.year+'年'+S.month+'月';
-   const link=document.createElement('a');link.download='日历卡片_'+suffix+'_'+dpi+'dpi.png';link.href=url;link.click();
+   const link=document.createElement('a');link.download=exportFileName(settings);link.href=url;link.click();
    setTimeout(()=>URL.revokeObjectURL(url),30000);
  }catch(err){console.error(err);alert('导出时遇到问题：'+err.message);}
  finally{host?.remove();exporting=false;buttons[0].textContent='导出高清图片';buttons[1].textContent='导出 PNG';updatePreviewMeta();}

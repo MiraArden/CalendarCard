@@ -50,3 +50,18 @@ test('photo flattening uses centered cover crop and normalized drag shift',()=>{
  const b=evalIn('coverCrop(1200,600,600,600,150,10,-10)');
  assert.equal(b.width,1800);assert.equal(b.x,-180);assert.equal(b.y,-660);
 });
+
+test('export snapshot is stable after the editor state changes',()=>{
+ const state={mode:'top',year:2027,month:1,size:'4x6',useUpload:true,uploadedImg:'photo-a',zm:125,ix:5,iy:0,br:100,ct:100,st:100};
+ const shot=ctx.captureExportSettings(state,300);
+ state.year=2028;state.month=9;state.uploadedImg='photo-b';state.zm=180;
+ assert.equal(shot.uploadedImg,'photo-a');assert.equal(shot.zm,125);
+ assert.equal(ctx.exportFileName(shot),'日历卡片_2027年1月_300dpi.png');
+ assert.ok(Object.isFrozen(shot));
+});
+test('PNG DPI writer rejects bad signatures and truncated data',async()=>{
+ const input=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aACcAAAAASUVORK5CYII=','base64');
+ await assert.rejects(ctx.pngWithDpi(new Blob(['not png']),300),/PNG/);
+ await assert.rejects(ctx.pngWithDpi(new Blob([input.subarray(0,input.length-12)]),300),/PNG/);
+ await assert.rejects(ctx.pngWithDpi(new Blob([input]),0),/DPI/);
+});

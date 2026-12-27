@@ -945,7 +945,7 @@ function onSlider(k){
 function applyImgFilter(){
   const f=`brightness(${S.br}%) contrast(${S.ct}%) saturate(${S.st}%)`;
   const t=`translate(${S.ix}%,${S.iy}%) scale(${S.zm/100})`;
-  document.querySelectorAll('.ci-inner').forEach(el=>{
+  document.querySelectorAll('#card .ci-inner').forEach(el=>{
     el.style.filter=f;
     el.style.transform=t;
     el.style.transformOrigin='center';
