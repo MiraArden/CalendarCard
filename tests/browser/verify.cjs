@@ -6,7 +6,7 @@ const http = require('node:http');
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 const root = path.resolve(__dirname, '../..');
-const mime = { '/index.html':'text/html; charset=utf-8', '/studio.js':'application/javascript', '/workspace.js':'application/javascript','/design.js':'application/javascript','/annual.js':'application/javascript', '/studio.css':'text/css', '/vendor/html2canvas.min.js':'application/javascript' };
+const mime = { '/index.html':'text/html; charset=utf-8', '/studio.js':'application/javascript', '/workspace.js':'application/javascript','/design.js':'application/javascript','/annual.js':'application/javascript','/templates.js':'application/javascript', '/studio.css':'text/css', '/vendor/html2canvas.min.js':'application/javascript' };
 const server = http.createServer(async (req,res)=>{
   const url = req.url==='/' ? '/index.html' : req.url;
   if(!mime[url]) { res.writeHead(404);res.end();return; }
@@ -221,6 +221,36 @@ async function compareExport(page,name,dpi=150,dimensions=[900,600]) {
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   console.log('PASS: V1.3 sampled photo palette, recurring date, escaped label, year mark, portable project, invalid import, undo/redo and draft restoration');
+  // V2.3: local, shareable style-only templates preserve document content.
+  await page.locator('.portable-panel').evaluate(e=>e.open=true);
+  await page.waitForFunction(()=>!document.querySelector('#portable-save').disabled);
+  const originalStyle=await page.evaluate(()=>workspaceAPI.capture());
+  await page.locator('#portable-name').fill('海边手记');
+  await page.locator('#portable-save').click();
+  assert.equal(await page.locator('#portable-list .portable-card').count(),1);
+  const [styleDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#portable-list').getByRole('button',{name:'导出'}).click()]);
+  const styleBytes=await fs.readFile(await styleDownload.path()),style=JSON.parse(styleBytes);
+  assert.equal(style.format,'CalendarCardStyle');assert.equal(style.name,'海边手记');
+  assert.ok(!styleBytes.toString().includes('uploadedImg')&&!styleBytes.toString().includes('ov-text')&&!styleBytes.toString().includes('events'));
+  await page.locator('#c-bg').evaluate(e=>{e.value='#994455';e.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('#portable-list').getByRole('button',{name:'应用'}).click();
+  const applied=await page.evaluate(()=>workspaceAPI.capture());
+  assert.equal(applied.fields['c-bg'],originalStyle.fields['c-bg']);assert.equal(applied.state.uploadedImg,originalStyle.state.uploadedImg);assert.deepEqual(applied.events,originalStyle.events);
+  assert.equal(applied.fields['s-month'],originalStyle.fields['s-month']);
+  await page.locator('#undo-btn').click();assert.equal(await page.locator('#c-bg').inputValue(),'#994455');
+  await page.locator('#redo-btn').click();assert.equal(await page.locator('#c-bg').inputValue(),originalStyle.fields['c-bg']);
+  await page.locator('#portable-file').setInputFiles({name:'style.json',mimeType:'application/json',buffer:styleBytes});
+  await page.waitForFunction(()=>document.querySelectorAll('#portable-list .portable-card').length===2);
+  assert.match(await page.locator('#portable-list').textContent(),/海边手记 \(2\)/);
+  await page.locator('#portable-file').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...style,fields:{...style.fields,'c-bg':'invalid'}}))});
+  await page.waitForFunction(()=>document.querySelector('#portable-status').textContent.includes('无效'));
+  assert.equal(await page.locator('#portable-list .portable-card').count(),2);
+  await page.locator('#portable-list .portable-card').nth(1).getByRole('button',{name:'删除'}).click({trial:true});
+  page.once('dialog',d=>d.accept());await page.locator('#portable-list .portable-card').nth(1).getByRole('button',{name:'删除'}).click();
+  assert.equal(await page.locator('#portable-list .portable-card').count(),1);
+  await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='草稿已保存'||document.querySelector('#draft-status').textContent==='已恢复本机草稿');
+  await page.reload();await page.waitForFunction(()=>document.querySelectorAll('#portable-list .portable-card').length===1);
+  console.log('PASS: V2.3 portable style export, import, duplicate naming, validation, undo, content preservation and reload');
   // V2.0: project state stays separate from the single-card draft.
   await page.setViewportSize({width:1365,height:900});
   await page.waitForFunction(()=>!document.querySelector('#annual-create').disabled);

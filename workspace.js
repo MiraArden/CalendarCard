@@ -224,6 +224,7 @@ function setupWorkspace(){
  })();
  workspaceAPI={
    ready:readyPromise,capture,commit,validateProject,validateProjectPhoto,same,
+   applySnapshot(snapshot){if(!validateProject(snapshot))throw Error('样式参数无效');commit();if(!restore(snapshot))throw Error('样式无法应用');commit();},
    replace(snapshot,sink){
      clearTimeout(timer);operation++;pending=false;
      if(!restore(snapshot))throw Error('月历状态无法恢复');

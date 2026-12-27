@@ -9,9 +9,9 @@
 - [ ] Later: user-configurable margins with minimum crop mark clearance, bleed/CMYK only after explicit product decision.
 
 ## V2.3
-- [ ] Portable style-only template JSON (no original photo or personal events).
-- [ ] Validate import, prevent overwrite by default, allow existing templates to be applied.
-- [ ] Test import/export, old presets, invalid payloads and mobile layout.
+- [x] Portable style-only template JSON (no original photo or personal events).
+- [x] Validate import, prevent overwrite by default, allow existing templates to be applied.
+- [x] Test import/export, old presets, invalid payloads and mobile layout.
 
 ## V2.4
 - [ ] Offline shell/versioned cache, clear update UX.

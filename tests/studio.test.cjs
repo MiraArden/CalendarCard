@@ -189,3 +189,21 @@ test('V2.2 imposed PDF xrefs, original-size matrices and optional vector crop ma
   for(let i=1;i<count;i++)assert.ok(pdf.slice(Number(lines[i+2].slice(0,10))).startsWith(i+' 0 obj'));
  }
 });
+
+vm.runInContext(fs.readFileSync(path.join(root,'templates.js'),'utf8'),ctx);
+test('V2.3 portable style whitelists fields and excludes photo, dates, text and events',()=>{
+ const fields=Object.fromEntries(evalIn('TEMPLATE_FIELDS').map(k=>[k,'sample']));fields['s-size']='4x6';
+ const snapshot={fields:{...fields,'s-year':'2027','s-month':'5','ov-text':'Private text','r-zm':'140'},state:{mode:'top',align:'center',yearPos:'tl',ovImgPos:'cc',uploadedImg:'Private photo',useUpload:true},events:[{label:'Private event'}]};
+ const template=ctx.makeTemplate(snapshot,'  My style  ');const json=JSON.stringify(template);
+ assert.equal(template.name,'My style');assert.doesNotMatch(json,/Private|uploadedImg|s-year|s-month|ov-text|r-zm|events/);
+ const target={...snapshot,fields:{...snapshot.fields,'s-year':'2028','s-month':'2'},state:{...snapshot.state,mode:'left'}};
+ const merged=ctx.mergeTemplate(template,target,()=>true);
+ assert.equal(merged.fields['s-year'],'2028');assert.equal(merged.fields['s-size'],'land-4x6');assert.equal(merged.state.mode,'left');assert.equal(merged.state.uploadedImg,'Private photo');assert.equal(merged.fields['ov-text'],'Private text');assert.equal(merged.events,target.events);
+ assert.throws(()=>ctx.mergeTemplate({...template,fields:{...template.fields,'ov-text':'injection'}},target,()=>true),/无效/);
+ assert.throws(()=>ctx.mergeTemplate(template,target,()=>false),/无效样式/);
+});
+test('V2.3 template imports never silently overwrite same-name records',()=>{
+ const items=[{name:'Style'},{name:'Style (2)'}];assert.equal(ctx.uniqueTemplateName('Style',items),'Style (3)');
+ const long='x'.repeat(40);assert.equal(ctx.uniqueTemplateName(long,[{name:long}]).length,40);
+ assert.throws(()=>ctx.uniqueTemplateName(' ',[]),/请输入/);
+});

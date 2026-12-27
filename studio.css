@@ -98,3 +98,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 .print-mark-option{display:flex;align-items:center;gap:8px;font-size:12px;margin:8px 0;}
 .print-mark-option input{width:auto;accent-color:var(--accent,#a78b53);}
+
+.portable-panel{margin-top:14px;border-top:1px solid var(--border);padding-top:10px}
+.portable-panel summary{cursor:pointer;font-weight:600;font-size:12px;padding:6px 0}
+.portable-panel summary span{font-weight:400;color:var(--text-light);float:right}
+.portable-panel .preset-input{width:100%;min-width:0;box-sizing:border-box}
+.portable-card{border:1px solid var(--border);border-radius:8px;padding:8px;margin:6px 0;background:var(--section)}
+.portable-head{display:flex;align-items:center;gap:8px}
+.portable-swatches{display:flex;gap:2px;flex:none}
+.portable-swatches span{width:14px;height:14px;border-radius:3px;border:1px solid var(--border)}
+.portable-actions{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;}

@@ -451,6 +451,19 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
         <input type="text" class="preset-input" id="preset-name" placeholder="为当前样式命名…" maxlength="20">
         <button class="preset-save-btn" onclick="savePreset()">保存</button>
       </div>
+      <details class="portable-panel">
+        <summary>便携样式模板 <span id="portable-count">0/30 套</span></summary>
+        <p class="gallery-label">仅保存设计样式，不包含照片、日期、纪念日或叠加文字。</p>
+        <div id="portable-list"></div>
+        <label class="lbl" for="portable-name">模板名称</label>
+        <input id="portable-name" class="preset-input" type="text" maxlength="40" data-workspace-ignore placeholder="例如：海边手记">
+        <div class="project-actions">
+          <button id="portable-save" class="reset-img-btn" disabled>保存当前样式</button>
+          <button id="portable-open" class="reset-img-btn" disabled>导入模板 JSON</button>
+        </div>
+        <input id="portable-file" type="file" accept=".json,application/json" data-workspace-ignore hidden>
+        <p id="portable-status" class="gallery-label" role="status"></p>
+      </details>
     </div>
 
     <!-- 日历样式 -->
@@ -1663,6 +1676,7 @@ function renderPresetList(){
 <script src="design.js"></script>
 <script src="workspace.js"></script>
 <script src="annual.js"></script>
+<script src="templates.js"></script>
 <script>
 setupEditor();
 init();
@@ -1670,6 +1684,7 @@ renderPresetList();
 setupWorkspace();
 setupDesign();
 setupAnnual();
+setupTemplates();
 </script>
 </body>
 </html>
