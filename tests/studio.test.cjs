@@ -65,3 +65,22 @@ test('PNG DPI writer rejects bad signatures and truncated data',async()=>{
  await assert.rejects(ctx.pngWithDpi(new Blob([input.subarray(0,input.length-12)]),300),/PNG/);
  await assert.rejects(ctx.pngWithDpi(new Blob([input]),0),/DPI/);
 });
+test('CSS linear geometry projects onto all rectangle corners',()=>{
+ const a=ctx.gradientGeometry({kind:'linear',angle:90},400,200);
+ assert.ok(Math.abs(a.x0)<1e-9);assert.ok(Math.abs(a.x1-400)<1e-9);
+ assert.ok(Math.abs(a.y0-100)<1e-9);assert.ok(Math.abs(a.y1-100)<1e-9);
+ const b=ctx.gradientGeometry({kind:'linear',angle:180},400,200);
+ assert.ok(Math.abs(b.y0)<1e-9);assert.ok(Math.abs(b.y1-200)<1e-9);
+});
+test('radial ellipse reaches the farthest corner',()=>{
+ const g=ctx.gradientGeometry({kind:'radial',center:[.4,.3]},400,200);
+ assert.equal(g.cx,160);assert.equal(g.cy,60);
+ assert.ok(Math.abs(((400-g.cx)/g.rx)**2+((200-g.cy)/g.ry)**2-1)<1e-9);
+});
+test('export snapshot keeps the selected gallery background',()=>{
+ const state={galleryKey:'sakura',br:60,ct:120,st:80};
+ const snapshot=ctx.captureExportSettings(state,300);
+ state.galleryKey='night';state.br=100;
+ assert.equal(snapshot.galleryKey,'sakura');
+ assert.equal(ctx.backgroundFilter(snapshot),'brightness(60%) contrast(120%) saturate(80%)');
+});

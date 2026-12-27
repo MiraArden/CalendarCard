@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&family=Montserrat:wght@300;400;500;600&family=Noto+Serif+SC:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=Ma+Shan+Zheng&family=ZCOOL+KuaiLe&family=Liu+Jian+Mao+Cao&family=Dancing+Script:wght@400;600;700&family=Pacifico&family=Sacramento&family=Great+Vibes&display=swap" rel="stylesheet">
 <script defer src="/_vercel/insights/script.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
 <style>
 /* ── Reset & Variables ─────────────────────── */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -734,14 +734,20 @@ const SIZES = {
   'land-5x7': {w:640, cardH:457, imgW:52, calP:26, mode:'landscape'},
 };
 
-/* 内置图库 */
+/* 内置图库：CSS 缩略图与 Canvas 导出共用同一份渐变定义。 */
 const GALLERY_PRESETS = {
-  jianming: {name:'皆明川', bg:`linear-gradient(165deg,#d0dce3 0%,#8faab8 28%,#607d8b 55%,#455a64 78%,#2e3f47 100%)`},
-  sakura  : {name:'樱花',   bg:`radial-gradient(ellipse at 40% 30%,#fff0f5 0%,#ffd6e7 35%,#ffb3d1 60%,#f48fb1 85%,#e4819b 100%)`},
-  autumn  : {name:'秋叶',   bg:`linear-gradient(155deg,#fff3e0 0%,#ffe082 25%,#ffb300 50%,#e65100 72%,#bf360c 100%)`},
-  night   : {name:'夜空',   bg:`radial-gradient(ellipse at 55% 15%,#4a1090 0%,#1a237e 35%,#0d0d2b 65%,#000 100%)`},
-  bamboo  : {name:'墨竹',   bg:`linear-gradient(160deg,#f1f8e9 0%,#c5e1a5 22%,#81c784 48%,#2e7d32 72%,#1b5e20 100%)`},
+  jianming: {name:'皆明川',kind:'linear',angle:165,stops:[[0,'#d0dce3'],[.28,'#8faab8'],[.55,'#607d8b'],[.78,'#455a64'],[1,'#2e3f47']]},
+  sakura: {name:'樱花',kind:'radial',center:[.4,.3],stops:[[0,'#fff0f5'],[.35,'#ffd6e7'],[.6,'#ffb3d1'],[.85,'#f48fb1'],[1,'#e4819b']]},
+  autumn: {name:'秋叶',kind:'linear',angle:155,stops:[[0,'#fff3e0'],[.25,'#ffe082'],[.5,'#ffb300'],[.72,'#e65100'],[1,'#bf360c']]},
+  night: {name:'夜空',kind:'radial',center:[.55,.15],stops:[[0,'#4a1090'],[.35,'#1a237e'],[.65,'#0d0d2b'],[1,'#000']]},
+  bamboo: {name:'墨竹',kind:'linear',angle:160,stops:[[0,'#f1f8e9'],[.22,'#c5e1a5'],[.48,'#81c784'],[.72,'#2e7d32'],[1,'#1b5e20']]},
 };
+for(const preset of Object.values(GALLERY_PRESETS)){
+  const stops=preset.stops.map(([offset,color])=>color+' '+offset*100+'%').join(',');
+  preset.bg=preset.kind==='linear'
+    ? 'linear-gradient('+preset.angle+'deg,'+stops+')'
+    : 'radial-gradient(ellipse at '+preset.center.map(n=>n*100+'%').join(' ')+','+stops+')';
+}
 
 /* 固定及传统节日参考，不推断官方放假或调休安排。 */
 function isHoliday(y,m,d){

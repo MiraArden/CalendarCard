@@ -56,6 +56,7 @@ render=function(){
    cal.style.minWidth='0';cal.style.overflow='visible';
    if(cal.scrollHeight>cal.clientHeight+2)cal.style.justifyContent='flex-start';
  }
+ updateGradientPreview(card);
  checkLayout();
  fitPreview();
  updatePreviewMeta();
@@ -122,27 +123,91 @@ function coverCrop(w,h,imgW,imgH,zoom,ix,iy){
 }
 // Snapshot the date, print size, photo data and adjustments before asynchronous export.
 function captureExportSettings(state,dpi){
- return Object.freeze(Object.fromEntries([...['mode','year','month','size','useUpload','uploadedImg','zm','ix','iy','br','ct','st'].map(key=>[key,state[key]]),['dpi',dpi]]));
+ return Object.freeze(Object.fromEntries([...['mode','year','month','size','useUpload','uploadedImg','galleryKey','zm','ix','iy','br','ct','st'].map(key=>[key,state[key]]),['dpi',dpi]]));
 }
 function exportFileName(settings){
  const suffix=settings.mode==='year'?settings.year+'年历':settings.year+'年'+settings.month+'月';
  return '日历卡片_'+suffix+'_'+settings.dpi+'dpi.png';
 }
-// html2canvas does not fully support CSS filter; flatten uploaded photographs before export.
-async function flattenUploadedPhoto(copy,scale,settings){
- if(!settings.useUpload||!settings.uploadedImg)return;
- const source=new Image();
- await new Promise((resolve,reject)=>{source.onload=resolve;source.onerror=()=>reject(Error('照片无法读取'));source.src=settings.uploadedImg;});
+// CSS angle 0deg points up; the endpoints span the projection of the whole rectangle.
+function gradientGeometry(preset,w,h){
+ if(preset.kind==='linear'){
+   const angle=preset.angle*Math.PI/180,dx=Math.sin(angle),dy=-Math.cos(angle);
+   const length=Math.abs(w*dx)+Math.abs(h*dy);
+   return {x0:w/2-dx*length/2,y0:h/2-dy*length/2,x1:w/2+dx*length/2,y1:h/2+dy*length/2};
+ }
+ if(preset.kind==='radial'){
+   const cx=w*preset.center[0],cy=h*preset.center[1];
+   // CSS ellipse farthest-corner: expand the farthest-side ellipse to its farthest corner.
+   return {cx,cy,rx:Math.max(cx,w-cx)*Math.SQRT2,ry:Math.max(cy,h-cy)*Math.SQRT2};
+ }
+ throw Error('未知渐变类型');
+}
+function createGradientCanvas(preset,w,h){
+ if(!preset)throw Error('找不到渐变背景');
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d'),g=gradientGeometry(preset,w,h);
+ let gradient;
+ if(preset.kind==='linear'){
+   gradient=ctx.createLinearGradient(g.x0,g.y0,g.x1,g.y1);
+   preset.stops.forEach(([offset,color])=>gradient.addColorStop(offset,color));
+   ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+ }else{
+   // Draw in unit-radius space, then transform the circle into an ellipse.
+   ctx.save();ctx.translate(g.cx,g.cy);ctx.scale(g.rx,g.ry);
+   gradient=ctx.createRadialGradient(0,0,0,0,0,1);
+   preset.stops.forEach(([offset,color])=>gradient.addColorStop(offset,color));
+   ctx.fillStyle=gradient;ctx.fillRect(-g.cx/g.rx,-g.cy/g.ry,w/g.rx,h/g.ry);
+   ctx.restore();
+ }
+ return canvas;
+}
+let previewGradientCache={key:'',url:''};
+function updateGradientPreview(card){
+ if(S.useUpload&&S.uploadedImg)return;
+ const preset=GALLERY_PRESETS[S.galleryKey];
+ for(const inner of card.querySelectorAll('.ci-inner')){
+   const w=inner.clientWidth,h=inner.clientHeight;if(!w||!h)continue;
+   const key=S.galleryKey+':'+w+'x'+h;
+   if(previewGradientCache.key!==key){
+     const canvas=createGradientCanvas(preset,w,h);
+     previewGradientCache={key,url:canvas.toDataURL('image/png')};
+     canvas.width=0;canvas.height=0;
+   }
+   inner.style.backgroundImage='url('+previewGradientCache.url+')';
+   inner.style.backgroundSize='100% 100%';inner.style.backgroundPosition='center';
+   inner.style.backgroundRepeat='no-repeat';
+ }
+}
+function backgroundFilter(settings){
+ return 'brightness('+settings.br+'%) contrast('+settings.ct+'%) saturate('+settings.st+'%)';
+}
+// Rasterize every source, including gradients: html2canvas cannot faithfully apply CSS filters.
+async function flattenBackground(copy,scale,settings){
+ const uploaded=settings.useUpload&&settings.uploadedImg;
+ let photo;
+ if(uploaded){
+   photo=new Image();
+   await new Promise((resolve,reject)=>{photo.onload=resolve;photo.onerror=()=>reject(Error('照片无法读取'));photo.src=settings.uploadedImg;});
+ }
  for(const inner of copy.querySelectorAll('.ci-inner')){
    const canvas=document.createElement('canvas');
    canvas.width=Math.max(1,Math.round(inner.clientWidth*scale));
    canvas.height=Math.max(1,Math.round(inner.clientHeight*scale));
-   const context=canvas.getContext('2d'),crop=coverCrop(canvas.width,canvas.height,source.naturalWidth,source.naturalHeight,settings.zm,settings.ix,settings.iy);
-   context.filter='brightness('+settings.br+'%) contrast('+settings.ct+'%) saturate('+settings.st+'%)';
+   const context=canvas.getContext('2d');
+   if(!('filter' in context)&&(settings.br!==100||settings.ct!==100||settings.st!==100)){
+     throw Error('当前浏览器不支持图片滤镜导出，请重置滤镜或使用支持 Canvas 滤镜的浏览器');
+   }
+   const source=photo||createGradientCanvas(GALLERY_PRESETS[settings.galleryKey],canvas.width,canvas.height);
+   const crop=coverCrop(canvas.width,canvas.height,uploaded?source.naturalWidth:source.width,uploaded?source.naturalHeight:source.height,settings.zm,settings.ix,settings.iy);
+   context.filter=backgroundFilter(settings);
    context.drawImage(source,crop.x,crop.y,crop.width,crop.height);
    inner.style.backgroundImage='url('+canvas.toDataURL('image/png')+')';
    inner.style.backgroundSize='100% 100%';inner.style.backgroundPosition='center';
+   inner.style.backgroundRepeat='no-repeat';
    inner.style.filter='none';inner.style.transform='none';
+   if(!uploaded){source.width=0;source.height=0;}
+   canvas.width=0;canvas.height=0;
  }
 }
 doExport=async function(){
@@ -159,7 +224,7 @@ doExport=async function(){
    const dpi=Number($('s-scale').value)||300,settings=captureExportSettings(S,dpi),d=printDimensions(settings.size,settings.mode,dpi);
    host=document.createElement('div');host.style.cssText='position:fixed;left:0;top:0;z-index:-100;pointer-events:none;';
    const copy=$('card').cloneNode(true);copy.id='export-card';copy.style.transform='none';copy.style.boxShadow='none';copy.style.position='relative';copy.style.backgroundColor=getComputedStyle($('card')).backgroundColor;host.append(copy);document.body.append(host);
-   await flattenUploadedPhoto(copy,d.pixelW/d.w,settings);
+   await flattenBackground(copy,d.pixelW/d.w,settings);
    const canvas=await html2canvas(copy,{scale:d.pixelW/d.w,width:d.w,height:d.h,useCORS:true,allowTaint:false,backgroundColor:null,logging:false});
    const exact=document.createElement('canvas');exact.width=d.pixelW;exact.height=d.pixelH;exact.getContext('2d').drawImage(canvas,0,0,exact.width,exact.height);
    const blob=await new Promise((ok,no)=>exact.toBlob(b=>b?ok(b):no(Error('图片生成失败')),'image/png'));
