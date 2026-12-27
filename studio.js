@@ -226,29 +226,43 @@ async function flattenBackground(copy,scale,settings){
    canvas.width=0;canvas.height=0;
  }
 }
+// Rasterize a frozen card into exact requested pixels; shared by single and batch export.
+async function renderCardCanvas(dpi){
+ if(typeof html2canvas!=='function')throw Error('导出组件未加载，请刷新。');
+ render();if(layoutWarning)throw Error(layoutWarning);
+ const settings=captureExportSettings(S,dpi),d=printDimensions(settings.size,settings.mode,dpi);
+ const host=document.createElement('div');host.style.cssText='position:fixed;left:0;top:0;z-index:-100;pointer-events:none;';
+ const copy=$('card').cloneNode(true);copy.id='export-card';copy.style.transform='none';copy.style.boxShadow='none';copy.style.position='relative';copy.style.backgroundColor=getComputedStyle($('card')).backgroundColor;host.append(copy);document.body.append(host);
+ let canvas;
+ try{
+   await flattenBackground(copy,d.pixelW/d.w,settings);
+   canvas=await html2canvas(copy,{scale:d.pixelW/d.w,width:d.w,height:d.h,useCORS:true,allowTaint:false,backgroundColor:null,logging:false});
+   const exact=document.createElement('canvas');exact.width=d.pixelW;exact.height=d.pixelH;exact.getContext('2d').drawImage(canvas,0,0,exact.width,exact.height);
+   return {canvas:exact,settings,dimensions:d};
+ }finally{host.remove();if(canvas){canvas.width=0;canvas.height=0;}}
+}
+function canvasBlob(canvas,mime,quality){
+ return new Promise((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error('图片生成失败')),mime,quality));
+}
+function downloadBlob(blob,name){
+ const url=URL.createObjectURL(blob),link=document.createElement('a');link.download=name;link.href=url;link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
 doExport=async function(){
  if(exporting)return;
  render();if(layoutWarning)return;
- if(typeof html2canvas!=='function'){alert('导出组件未加载，请检查网络后刷新。');return;}
  exporting=true;
  const buttons=[$('export-btn'),$('export-top')];
  buttons.forEach(b=>{b.disabled=true;b.textContent='生成中…';});
- let host;
+ let result;
  try{
    if(document.fonts?.ready)await document.fonts.ready;
-   render();if(layoutWarning)throw Error(layoutWarning);
-   const dpi=Number($('s-scale').value)||300,settings=captureExportSettings(S,dpi),d=printDimensions(settings.size,settings.mode,dpi);
-   host=document.createElement('div');host.style.cssText='position:fixed;left:0;top:0;z-index:-100;pointer-events:none;';
-   const copy=$('card').cloneNode(true);copy.id='export-card';copy.style.transform='none';copy.style.boxShadow='none';copy.style.position='relative';copy.style.backgroundColor=getComputedStyle($('card')).backgroundColor;host.append(copy);document.body.append(host);
-   await flattenBackground(copy,d.pixelW/d.w,settings);
-   const canvas=await html2canvas(copy,{scale:d.pixelW/d.w,width:d.w,height:d.h,useCORS:true,allowTaint:false,backgroundColor:null,logging:false});
-   const exact=document.createElement('canvas');exact.width=d.pixelW;exact.height=d.pixelH;exact.getContext('2d').drawImage(canvas,0,0,exact.width,exact.height);
-   const blob=await new Promise((ok,no)=>exact.toBlob(b=>b?ok(b):no(Error('图片生成失败')),'image/png'));
-   const output=await pngWithDpi(blob,dpi),url=URL.createObjectURL(output);
-   const link=document.createElement('a');link.download=exportFileName(settings);link.href=url;link.click();
-   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   const dpi=Number($('s-scale').value)||300;
+   result=await renderCardCanvas(dpi);
+   const blob=await canvasBlob(result.canvas,'image/png');
+   downloadBlob(await pngWithDpi(blob,dpi),exportFileName(result.settings));
  }catch(err){console.error(err);alert('导出时遇到问题：'+err.message);}
- finally{host?.remove();exporting=false;buttons[0].textContent='导出高清图片';buttons[1].textContent='导出 PNG';updatePreviewMeta();}
+ finally{if(result){result.canvas.width=0;result.canvas.height=0;}exporting=false;buttons[0].textContent='导出高清图片';buttons[1].textContent='导出 PNG';updatePreviewMeta();}
 };
 const BUILTIN_STYLES=[
  {name:'经典书页',ink:'#312d25',accent:'#ad905c',bg:'#fffdfa',font:"'Playfair Display',serif"},
@@ -267,7 +281,7 @@ function setupEditor(){
  document.querySelectorAll('.sidebar>.sec').forEach((section,i)=>{
    const title=section.querySelector('.sec-title');if(!title)return;
    const details=document.createElement('details');details.className=section.className;details.id=section.id;details.style.cssText=section.style.cssText;
-   details.open=[0,1,2,4].includes(i);
+   details.open=[0,1,2,3,5].includes(i);
    const summary=document.createElement('summary');summary.textContent=title.textContent;details.append(summary);
    [...section.childNodes].filter(n=>n!==title).forEach(n=>details.append(n));section.replaceWith(details);
  });

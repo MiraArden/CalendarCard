@@ -112,3 +112,37 @@ test('local color recommendations are deterministic and meet 4.5:1 contrast',()=
  }
  assert.throws(()=>ctx.recommendPalettes(Uint8Array.from([1,2,3,0])),/像素/);
 });
+
+ctx.TextEncoder=TextEncoder;
+vm.runInContext(fs.readFileSync(path.join(root,'annual.js'),'utf8'),ctx);
+test('annual collection initializes 12 independent months and keeps only active photo',()=>{
+ const source={version:1,fields:{'s-year':'2027','s-month':'5','s-size':'4x6','r-br':'80','r-ix':'5','ov-text':'a'},state:{mode:'top',galleryKey:'jianming',useUpload:true,uploadedImg:'data'},lastMonthSize:'4x6',events:[{date:'2027-05-01',label:'A',repeat:false}]};
+ const collection=ctx.createAnnual(source);
+ assert.equal(collection.months.length,12);assert.equal(collection.selected,4);
+ assert.equal(collection.months[4].state.uploadedImg,'data');assert.equal(collection.months[0].state.uploadedImg,null);
+ assert.equal(collection.months[0].fields['r-br'],'100');
+ assert.equal(collection.months[11].fields['s-month'],'12');
+ collection.months[0].events[0].label='B';assert.equal(collection.months[1].events[0].label,'A');
+ assert.equal(ctx.isAnnual(collection,()=>true),true);
+ collection.months[11].fields['s-month']='1';assert.equal(ctx.isAnnual(collection,()=>true),false);
+});
+test('style sync preserves month-specific photo, text, crop and events',()=>{
+ const src={version:1,fields:{'s-year':'2027','s-month':'1','c-bg':'#222222','r-zm':'100','ov-text':'src'},state:{mode:'left',useUpload:true,uploadedImg:'photo1',galleryKey:'a'},events:[]};
+ const dst={version:1,fields:{'s-year':'2027','s-month':'2','c-bg':'#ffffff','r-zm':'120','ov-text':'dst'},state:{mode:'top',useUpload:true,uploadedImg:'photo2',galleryKey:'b'},events:[{date:'2027-02-01',label:'B',repeat:false}]};
+ const out=ctx.synchronizeAnnual(src,dst);
+ assert.equal(out.fields['c-bg'],'#222222');assert.equal(out.state.mode,'left');assert.equal(out.state.uploadedImg,'photo2');
+ assert.equal(out.fields['s-month'],'2');assert.equal(out.fields['r-zm'],'120');assert.equal(out.fields['ov-text'],'dst');assert.equal(out.events[0].label,'B');
+});
+test('ZIP store headers, CRC and central directory offsets are valid',async()=>{
+ const zip=Buffer.from(await (await ctx.buildAnnualZip([{name:'2027-01.png',blob:new Blob(['test'])}])).arrayBuffer());
+ assert.equal(zip.readUInt32LE(0),0x04034b50);assert.equal(zip.readUInt32LE(14),ctx.crc32(Buffer.from('test')));
+ const end=zip.length-22,central=zip.readUInt32LE(end+16);assert.equal(zip.readUInt32LE(central),0x02014b50);
+ assert.equal(zip.readUInt16LE(end+10),1);assert.equal(zip.readUInt32LE(central+42),0);
+});
+test('PDF page sizes and xref offsets are correct',async()=>{
+ const pdf=Buffer.from(await ctx.buildAnnualPdf([{inW:4,inH:6,width:600,height:900,blob:new Blob(['JPEG'])}]).arrayBuffer()).toString();
+ assert.match(pdf,/\/MediaBox \[0 0 288\.0000 432\.0000\]/);assert.match(pdf,/\/Count 1/);
+ const xref=Number(pdf.match(/startxref\n(\d+)/)[1]);assert.equal(pdf.slice(xref,xref+4),'xref');
+ const entries=pdf.slice(xref).split('\n').slice(3,8);
+ for(let i=0;i<entries.length;i++){const offset=Number(entries[i].slice(0,10));assert.ok(pdf.slice(offset).startsWith((i+1)+' 0 obj'));}
+});

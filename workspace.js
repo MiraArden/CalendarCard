@@ -19,6 +19,7 @@ function draftTransaction(db,mode,action){
    tx.onabort=tx.onerror=()=>reject(tx.error||req.error);
  });
 }
+let workspaceAPI;
 function setupWorkspace(){
  const controls=[...document.querySelectorAll('.sidebar input[id],.sidebar select[id],.sidebar textarea[id]')]
    .filter(e=>!['file-input','preset-name'].includes(e.id)&&!e.hasAttribute('data-workspace-ignore'));
@@ -47,15 +48,22 @@ function setupWorkspace(){
      &&(!d.state.useUpload||(typeof d.state.uploadedImg==='string'&&/^data:image\/[\w.+-]+;base64,[a-z0-9+/=]+$/i.test(d.state.uploadedImg)));
  }
  let history=[capture()],cursor=0,timer,restoring=false,db,ready=false,operation=0,changed=false;
+ let annualSink=null,transient=false;
  let pending=false,storageStatus='读取本机草稿…';
  const status=message=>{storageStatus=message;if(!pending)$('draft-status').textContent=message;};
  function buttons(){
    $('undo-btn').disabled=cursor===0;
    $('redo-btn').disabled=cursor===history.length-1;
-   $('clear-draft').disabled=!ready||!db;
+   $('clear-draft').disabled=!ready||!db||!!annualSink;
  }
  function save(snapshot){
    const seq=++operation;
+   if(annualSink){
+     status('全年草稿保存中…');
+     Promise.resolve(annualSink(snapshot)).then(()=>{if(seq===operation)status('全年草稿已保存');})
+       .catch(()=>{if(seq===operation)status('全年草稿保存失败');});
+     return;
+   }
    if(!ready){changed=true;return;}
    if(!db){status('草稿不可用');return;}
    status('保存中…');
@@ -69,7 +77,7 @@ function setupWorkspace(){
  }
  function commit(){
    clearTimeout(timer);
-   if(restoring)return;
+   if(restoring||transient)return;
    pending=false;
    const snapshot=capture();
    if(same(snapshot,history[cursor])){status(storageStatus);return;}
@@ -77,7 +85,7 @@ function setupWorkspace(){
    history.push(snapshot);cursor=history.length-1;prune();buttons();save(snapshot);
  }
  function schedule(){
-   if(restoring)return;
+   if(restoring||transient)return;
    clearTimeout(timer);
    if(!same(capture(),history[cursor])){pending=true;$('draft-status').textContent='待保存…';}
    timer=setTimeout(commit,250);
@@ -195,14 +203,14 @@ function setupWorkspace(){
  document.addEventListener('click',e=>{if(e.target.closest('.sidebar button'))commit();});
  $('card').addEventListener('pointerup',commit);
  document.addEventListener('keydown',e=>{
-   if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest('input,textarea,select,[contenteditable]'))return;
+   if(transient||!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest('input,textarea,select,[contenteditable]'))return;
    const key=e.key.toLowerCase();
    if(key==='z'||key==='y'){e.preventDefault();navigate(key==='y'||e.shiftKey?1:-1);}
  });
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')commit();});
  window.addEventListener('pagehide',commit);
  buttons();
- (async()=>{
+ const readyPromise=(async()=>{
    try{
      db=await openDraftDB();
      const draft=await draftTransaction(db,'readonly',store=>store.get(DRAFT_KEY));
@@ -214,4 +222,16 @@ function setupWorkspace(){
    }catch{ready=true;db=undefined;status('草稿不可用');}
    buttons();
  })();
+ workspaceAPI={
+   ready:readyPromise,capture,commit,validateProject,validateProjectPhoto,same,
+   replace(snapshot,sink){
+     clearTimeout(timer);operation++;pending=false;
+     if(!restore(snapshot))throw Error('月历状态无法恢复');
+     annualSink=sink;history=[capture()];cursor=0;buttons();
+     status(sink?'全年项目编辑中':'单张编辑模式');
+   },
+   beginTemporary(){commit();transient=true;return capture();},
+   showTemporary(snapshot){if(!transient||!restore(snapshot))throw Error('临时月历无法恢复');},
+   endTemporary(snapshot){try{restore(snapshot);}finally{transient=false;}}
+ };
 }

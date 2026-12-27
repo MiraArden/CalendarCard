@@ -285,6 +285,35 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
       </div>
     </div>
 
+    <div class="sec" id="annual-sec">
+      <div class="sec-title">全年 12 张月历项目</div>
+      <div id="annual-start">
+        <button id="annual-create" class="reset-img-btn" disabled>用当前样式创建全年项目</button>
+        <button id="annual-resume" class="reset-img-btn" disabled>继续本机全年项目</button>
+        <button id="annual-open" class="reset-img-btn" disabled>打开全年项目 JSON</button>
+        <button id="annual-clear" class="reset-img-btn" disabled>删除本机全年项目</button>
+      </div>
+      <div id="annual-active" hidden>
+        <div class="annual-heading"><strong id="annual-title"></strong><button id="annual-exit" class="reset-img-btn">返回单张</button></div>
+        <div id="annual-months" class="annual-months" aria-label="全年月份"></div>
+        <div class="project-actions">
+          <button id="annual-batch" class="reset-img-btn">批量照片（从1月）</button>
+          <button id="annual-sync" class="reset-img-btn">同步当前样式</button>
+        </div>
+        <label class="lbl" for="annual-dpi">批量输出分辨率</label>
+        <select id="annual-dpi" data-workspace-ignore><option value="150">150 DPI · 轻量</option><option value="300">300 DPI · 打印</option></select>
+        <div class="project-actions">
+          <button id="annual-zip" class="reset-img-btn">12 张 PNG ZIP</button>
+          <button id="annual-pdf" class="reset-img-btn">全年 PDF</button>
+          <button id="annual-save" class="reset-img-btn">保存全年 JSON</button>
+        </div>
+      </div>
+      <input id="annual-photos" type="file" accept="image/*" multiple hidden data-workspace-ignore>
+      <input id="annual-file" type="file" accept=".json,application/json" hidden data-workspace-ignore>
+      <p id="annual-status" class="gallery-label" role="status">读取全年项目…</p>
+      <p id="annual-storage" class="gallery-label" role="status"></p>
+    </div>
+
     <!-- 日期 & 尺寸 -->
     <div class="sec">
       <div class="sec-title">日期 &amp; 尺寸</div>
@@ -754,6 +783,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
   </aside>
 </div>
 
+<div id="annual-progress" class="annual-progress" hidden role="dialog" aria-modal="true" aria-label="批量处理">
+  <div><strong id="annual-progress-text">处理中…</strong><progress id="annual-progress-bar" max="12" value="0"></progress><button id="annual-cancel" class="reset-img-btn">取消</button></div>
+</div>
+
 <script>
 /* ══════════════════════════════════════════════
    CONSTANTS
@@ -967,20 +1000,25 @@ function setMode(m){
 }
 
 function selectGallery(k){
+  uploadGeneration++;uploadPending=false;
   S.galleryKey=k; S.useUpload=false;
   // 重置文件输入框，确保之后再选同一张图片时 onchange 仍能触发
   document.getElementById('file-input').value='';
   document.querySelectorAll('.gitem').forEach((el,i)=>el.classList.toggle('on',Object.keys(GALLERY_PRESETS)[i]===k));
   render();
 }
+let uploadPending=false,uploadGeneration=0;
 function onUpload(e){
   const f=e.target.files[0]; if(!f)return;
+  const generation=++uploadGeneration;uploadPending=true;
   const r=new FileReader();
   r.onload=ev=>{
+    if(generation!==uploadGeneration)return;uploadPending=false;
     S.uploadedImg=ev.target.result; S.useUpload=true;
     document.querySelectorAll('.gitem').forEach(el=>el.classList.remove('on'));
     render();
   };
+  r.onerror=()=>{if(generation===uploadGeneration){uploadPending=false;alert('图片读取失败，请重新选择。');}};
   r.readAsDataURL(f);
   // 读完后清空 value，避免下次选相同文件时 onchange 不触发
   e.target.value='';
@@ -1599,12 +1637,14 @@ function renderPresetList(){
 <script src="studio.js"></script>
 <script src="design.js"></script>
 <script src="workspace.js"></script>
+<script src="annual.js"></script>
 <script>
 setupEditor();
 init();
 renderPresetList();
 setupWorkspace();
 setupDesign();
+setupAnnual();
 </script>
 </body>
 </html>
