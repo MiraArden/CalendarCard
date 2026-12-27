@@ -286,16 +286,26 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
     </div>
 
     <div class="sec" id="annual-sec">
-      <div class="sec-title">全年 12 张月历项目</div>
+      <div class="sec-title">全年作品库</div>
       <div id="annual-start">
-        <button id="annual-create" class="reset-img-btn" disabled>用当前样式创建全年项目</button>
-        <button id="annual-resume" class="reset-img-btn" disabled>继续本机全年项目</button>
-        <button id="annual-open" class="reset-img-btn" disabled>打开全年项目 JSON</button>
-        <button id="annual-clear" class="reset-img-btn" disabled>删除本机全年项目</button>
+        <label class="lbl" for="annual-project-select">本机作品</label>
+        <select id="annual-project-select" data-workspace-ignore disabled><option value="">暂无作品</option></select>
+        <p class="gallery-label" id="annual-project-meta"></p>
+        <label class="lbl" for="annual-name">项目名称</label>
+        <input id="annual-name" type="text" maxlength="60" placeholder="例如：2027 我的日历" data-workspace-ignore>
+        <div class="project-actions">
+          <button id="annual-resume" class="reset-img-btn" disabled>继续编辑</button>
+          <button id="annual-create" class="reset-img-btn" disabled>新建全年项目</button>
+          <button id="annual-rename" class="reset-img-btn" disabled>重命名</button>
+          <button id="annual-duplicate" class="reset-img-btn" disabled>复制项目</button>
+          <button id="annual-open" class="reset-img-btn" disabled>导入全年 JSON</button>
+          <button id="annual-clear" class="reset-img-btn" disabled>删除所选项目</button>
+        </div>
       </div>
       <div id="annual-active" hidden>
         <div class="annual-heading"><strong id="annual-title"></strong><button id="annual-exit" class="reset-img-btn">返回单张</button></div>
         <div id="annual-months" class="annual-months" aria-label="全年月份"></div>
+        <button id="annual-overview" class="reset-img-btn">查看 12 张成品总览</button>
         <div class="project-actions">
           <button id="annual-batch" class="reset-img-btn">批量照片（从1月）</button>
           <button id="annual-sync" class="reset-img-btn">同步当前样式</button>
@@ -783,6 +793,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
   </aside>
 </div>
 
+<div id="annual-overview-dialog" class="annual-progress annual-overview-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="annual-overview-title">
+  <div class="annual-overview-body">
+    <div class="annual-heading"><strong id="annual-overview-title">全年成品总览</strong><button id="annual-overview-close" class="reset-img-btn">关闭</button></div>
+    <p class="gallery-label">低分辨率渲染预览，点击月份返回编辑。</p>
+    <div id="annual-overview-grid" class="annual-overview-grid"></div>
+  </div>
+</div>
 <div id="annual-progress" class="annual-progress" hidden role="dialog" aria-modal="true" aria-label="批量处理">
   <div><strong id="annual-progress-text">处理中…</strong><progress id="annual-progress-bar" max="12" value="0"></progress><button id="annual-cancel" class="reset-img-btn">取消</button></div>
 </div>

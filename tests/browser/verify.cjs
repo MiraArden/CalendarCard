@@ -224,7 +224,23 @@ async function compareExport(page,name,dpi=150,dimensions=[900,600]) {
   // V2.0: project state stays separate from the single-card draft.
   await page.setViewportSize({width:1365,height:900});
   await page.waitForFunction(()=>!document.querySelector('#annual-create').disabled);
+  // Seed a legacy V2.0 draft and exercise atomic migration before creating a new project.
+  await page.evaluate(async()=>{
+    const db=await openDraftDB();
+    await draftTransaction(db,'readwrite',s=>s.put(createAnnual(workspaceAPI.capture()),ANNUAL_KEY));db.close();
+  });
+  await page.reload();
+  await page.waitForFunction(()=>!document.querySelector('#annual-create').disabled);
+  assert.equal(await page.locator('#annual-project-select option').count(),1);
+  assert.match(await page.locator('#annual-project-select option').first().textContent(),/旧版迁移/);
+  assert.equal(await page.evaluate(async()=>{const db=await openDraftDB();const old=await draftTransaction(db,'readonly',s=>s.get(ANNUAL_KEY));db.close();return old===undefined;}),true);
+  await page.locator('#annual-resume').click();
+  await page.waitForFunction(()=>!document.querySelector('#annual-active').hidden);
+  await page.locator('#annual-exit').click();
+  page.once('dialog',dialog=>dialog.accept());await page.locator('#annual-clear').click();
+  await page.waitForFunction(()=>document.querySelector('#annual-resume').disabled&&document.querySelector('#annual-status').textContent.includes('已删除'));
   const soloBefore=await page.evaluate(()=>JSON.stringify(workspaceAPI.capture()));
+  await page.locator('#annual-name').fill('原始作品');
   await page.locator('#annual-create').click();
   assert.equal(await page.locator('.annual-month').count(),12);
   assert.equal(await page.locator('#s-month').isDisabled(),true);
@@ -260,9 +276,20 @@ async function compareExport(page,name,dpi=150,dimensions=[900,600]) {
   await page.reload();
   await page.waitForFunction(()=>!document.querySelector('#annual-resume').disabled);
   await page.locator('#annual-resume').click();
+  await page.waitForFunction(()=>!document.querySelector('#annual-active').hidden);
   assert.equal(await page.evaluate(()=>S.month),2);
   assert.equal(await page.locator('#c-bg').inputValue(),'#123456');
   const beforeBatch=await page.evaluate(()=>JSON.stringify(workspaceAPI.capture()));
+  // The gallery is a raster render of each complete card, not its source photo.
+  await page.locator('#annual-overview').click();
+  await page.waitForFunction(()=>!document.querySelector('#annual-overview-dialog').hidden,{},{timeout:120000});
+  assert.equal(await page.locator('#annual-overview-grid img').count(),12);
+  const previewSrc=await page.locator('#annual-overview-grid img').nth(1).getAttribute('src');
+  const previewMeta=await sharp(Buffer.from(previewSrc.split(',')[1],'base64')).metadata();
+  assert.ok(previewMeta.height>previewMeta.width&&previewMeta.height>=240&&previewMeta.height<=280);
+  await page.locator('#annual-overview-close').click();
+  assert.equal(await page.evaluate(()=>JSON.stringify(workspaceAPI.capture())),beforeBatch);
+
   // Cancellation restores the same month and generates no file.
   await page.locator('#annual-zip').click();
   await page.locator('#annual-cancel').click();
@@ -292,20 +319,45 @@ async function compareExport(page,name,dpi=150,dimensions=[900,600]) {
   await page.locator('#annual-file').setInputFiles({name:'bad-annual.json',mimeType:'application/json',buffer:Buffer.from('{"format":"CalendarCardAnnual","version":1,"project":{}}')});
   await page.waitForFunction(()=>document.querySelector('#annual-status').textContent.includes('无效'));
   assert.equal(await page.locator('#annual-active').isVisible(),false);
-  page.once('dialog',dialog=>dialog.accept());
   await page.locator('#annual-file').setInputFiles({name:'annual.json',mimeType:'application/json',buffer:annualBytes});
   await page.waitForFunction(()=>!document.querySelector('#annual-active').hidden);
   assert.equal(await page.evaluate(()=>S.month),2);
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.locator('#annual-exit').click();
+  // Imported project is a separate entry; rename and duplicate it, edit the copy, then verify isolation.
+  assert.equal(await page.locator('#annual-project-select option').count(),2);
+  const importedId=await page.locator('#annual-project-select').inputValue();
+  await page.locator('#annual-name').fill('导入作品');
+  await page.locator('#annual-rename').click();
+  await page.waitForFunction(()=>document.querySelector('#annual-status').textContent.includes('重命名'));
+  await page.locator('#annual-duplicate').click();
+  await page.waitForFunction(()=>!document.querySelector('#annual-active').hidden);
+  await page.locator('#c-bg').evaluate(e=>{e.value='#abcdef';e.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('#annual-exit').click();
+  assert.equal(await page.locator('#annual-project-select option').count(),3);
+  const copiedId=await page.locator('#annual-project-select').inputValue();
+  await page.locator('#annual-project-select').selectOption(importedId);
+  await page.locator('#annual-resume').click();
+  await page.waitForFunction(()=>!document.querySelector('#annual-active').hidden);
+  assert.equal(await page.locator('#c-bg').inputValue(),'#123456');
+  await page.locator('#annual-exit').click();
+  await page.reload();
+  await page.waitForFunction(()=>!document.querySelector('#annual-create').disabled);
+  assert.equal(await page.locator('#annual-project-select option').count(),3);
+  await page.locator('#annual-project-select').selectOption(copiedId);
+  await page.locator('#annual-resume').click();
+  await page.waitForFunction(()=>!document.querySelector('#annual-active').hidden);
+  assert.equal(await page.locator('#c-bg').inputValue(),'#abcdef');
+  await page.locator('#annual-exit').click();
   page.once('dialog',dialog=>dialog.accept());
   await page.locator('#annual-clear').click();
   await page.waitForFunction(()=>document.querySelector('#annual-status').textContent.includes('已删除'));
   await page.reload();
   await page.waitForFunction(()=>!document.querySelector('#annual-create').disabled);
-  assert.equal(await page.locator('#annual-resume').isDisabled(),true);
+  assert.equal(await page.locator('#annual-project-select option').count(),2);
   assert.equal(await page.evaluate(()=>S.month),5);
+  console.log('PASS: V2.1 migration, library create/import, rename, duplicate isolation, deletion, persistence, full-card overview');
   assert.deepEqual(errors,[]);
   console.log('PASS: V2.0 month isolation, batch photo assignment, style sync, solo restoration, reload/resume, 12 PNG ZIP, 12-page PDF, JSON roundtrip and mobile width');
  } finally { await browser?.close();server.close(); }

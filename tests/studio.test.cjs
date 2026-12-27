@@ -146,3 +146,20 @@ test('PDF page sizes and xref offsets are correct',async()=>{
  const entries=pdf.slice(xref).split('\n').slice(3,8);
  for(let i=0;i<entries.length;i++){const offset=Number(entries[i].slice(0,10));assert.ok(pdf.slice(offset).startsWith((i+1)+' 0 obj'));}
 });
+
+test('V2.1 library metadata validation rejects duplicate identities and invalid selection',()=>{
+ const first=ctx.projectMeta('project-1',{year:2027},'  自定义  ',123);
+ assert.equal(first.name,'自定义');assert.equal(first.updated,123);
+ assert.equal(ctx.validLibrary({version:2,entries:[first],selected:first.id}),true);
+ assert.equal(ctx.validLibrary({version:2,entries:[first,first],selected:first.id}),false);
+ assert.equal(ctx.validLibrary({version:2,entries:[first],selected:'missing'}),false);
+ assert.equal(ctx.validLibrary({version:2,entries:[{...first,id:'bad:/'}],selected:null}),false);
+});
+test('V2.1 independent project duplication copies monthly fields and events',()=>{
+ const source={version:1,fields:{'s-year':'2027','s-month':'5','s-size':'4x6','r-br':'80'},state:{mode:'top',galleryKey:'jianming',useUpload:true,uploadedImg:'data'},events:[{date:'2027-05-01',label:'A',repeat:false}]};
+ const project=ctx.createAnnual(source),copy=ctx.duplicateAnnual(project);
+ copy.months[4].fields['r-br']='40';copy.months[4].events[0].label='B';
+ assert.equal(project.months[4].fields['r-br'],'80');assert.equal(project.months[4].events[0].label,'A');
+ assert.equal(copy.months[4].state.uploadedImg,'data');
+});
+test('CRC32 IEEE reference vector',()=>assert.equal(ctx.crc32(Buffer.from('123456789')),0xcbf43926));

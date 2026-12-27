@@ -1,6 +1,18 @@
 'use strict';
-// V2.0 annual collection. The single-card draft remains independent.
+// V2.1 annual collection. The single-card draft remains independent.
 const ANNUAL_KEY='annual-v1', ANNUAL_LIMIT=80*1024*1024;
+const ANNUAL_LIBRARY_KEY='annual-library-v2', ANNUAL_MAX_PROJECTS=20;
+const annualProjectKey=id=>'annual-project:'+id;
+function projectTitle(value,fallback){return String(value||'').trim().slice(0,60)||fallback;}
+function projectMeta(id,project,name,updated=Date.now()){
+ return {id,name:projectTitle(name,project.year+' 年日历'),year:project.year,updated};
+}
+function validLibrary(x){
+ return x?.version===2&&Array.isArray(x.entries)&&x.entries.length<=ANNUAL_MAX_PROJECTS&&
+   x.entries.every(e=>typeof e.id==='string'&&/^[a-z0-9-]{1,80}$/.test(e.id)&&typeof e.name==='string'&&e.name.trim()&&e.name.length<=60&&Number.isInteger(e.year)&&e.year>=2026&&e.year<=2035&&Number.isFinite(e.updated))&&
+   new Set(x.entries.map(e=>e.id)).size===x.entries.length&&(!x.selected||x.entries.some(e=>e.id===x.selected));
+}
+function duplicateAnnual(project){return {...project,months:project.months.map((p,i)=>annualMonth(p,project.year,i+1,true))};}
 const PHOTO_FIELDS=['r-br','r-ct','r-st','r-zm','r-ix','r-iy'];
 const MONTH_FIELDS=['s-year','s-month','ov-text','ov-on',...PHOTO_FIELDS];
 function monthLabel(n){return String(n).padStart(2,'0');}
@@ -67,18 +79,59 @@ function setupAnnual(){
  const api=workspaceAPI;
  const canChange=()=>{if(uploadPending||(!active&&$('project-open').disabled)){message('照片或项目正在读取，请稍后再操作。');return false;}return true;};
  let project=null,solo=null,db=null,active=false,busy=false,cancelled=false,ready=false,storageSeq=0;
+ let library={version:2,entries:[],selected:null};
+ // Keep unsaved work in memory if quota/storage fails; durable entries load on demand.
+ const unsaved=new Map(),revisions=new Map();
  const message=text=>$('annual-status').textContent=text;
  const storage=text=>$('annual-storage').textContent=text;
  const valid=p=>isAnnual(p,api.validateProject);
+ const selectedMeta=()=>library.entries.find(e=>e.id===library.selected);
+ const newId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+ function librarySnapshot(){return {version:2,entries:library.entries.map(e=>({...e})),selected:library.selected};}
+ async function loadSelected(){
+   const id=library.selected;if(!id)return null;
+   const cached=unsaved.get(id);
+   const data=cached?.project||(db&&await draftTransaction(db,'readonly',s=>s.get(annualProjectKey(id))));
+   if(!valid(data))throw Error('项目数据不可读取，请从 JSON 备份恢复。');
+   return data;
+ }
  function persist(){
-   const seq=++storageSeq;
+   const seq=++storageSeq,meta=selectedMeta();
+   if(!meta||!project)return Promise.reject(Error('不存在当前项目'));
+   const id=meta.id,rev=(revisions.get(id)||0)+1;revisions.set(id,rev);
+   meta.updated=Date.now();
+   unsaved.set(id,{project,rev});
    if(!db){storage('全年草稿不可用，请保存 JSON 备份。');return Promise.reject(Error('浏览器无法保存全年草稿'));}
    storage('全年草稿保存中…');
-   return draftTransaction(db,'readwrite',s=>s.put(project,ANNUAL_KEY))
-     .then(()=>{if(seq===storageSeq)storage('全年草稿已保存');})
-     .catch(err=>{if(seq===storageSeq)storage('全年草稿保存失败');throw err;});
+   return draftTransaction(db,'readwrite',s=>{
+     s.put(project,annualProjectKey(id));
+     return s.put(librarySnapshot(),ANNUAL_LIBRARY_KEY);
+   }).then(()=>{
+     if(unsaved.get(id)?.rev===rev)unsaved.delete(id);
+     if(seq===storageSeq)storage('全年草稿已保存');
+   }).catch(err=>{if(seq===storageSeq)storage('全年草稿保存失败');throw err;});
  }
  function write(){persist().catch(()=>message('全年草稿保存失败，请保存 JSON 备份。'));}
+ function addProject(data,name){
+   if(library.entries.length>=ANNUAL_MAX_PROJECTS)throw Error('作品库最多 20 套，请先备份并删除不需要的项目。');
+   const id=newId();library.entries.push(projectMeta(id,data,name));library.selected=id;project=data;
+   enter();
+ }
+ function paintLibrary(){
+   const select=$('annual-project-select'),meta=selectedMeta();
+   // Rebuild only while browsing, not during each slider autosave.
+   if(!active){
+     select.replaceChildren();
+     if(!library.entries.length)select.add(new Option('暂无作品',''));
+     [...library.entries].sort((a,b)=>b.updated-a.updated).forEach(e=>select.add(new Option(e.name+' · '+e.year,e.id)));
+     select.value=library.selected||'';
+     $('annual-project-meta').textContent=meta?new Date(meta.updated).toLocaleString()+' · '+library.entries.length+'/20 套':'0/20 套 · 保存在本浏览器';
+   }
+   select.disabled=!ready||busy||!meta;
+   for(const id of ['annual-resume','annual-clear','annual-rename','annual-duplicate'])$(id).disabled=!ready||busy||!meta;
+   $('annual-name').disabled=!ready||busy;
+ }
+ function updateName(){ $('annual-name').value=selectedMeta()?.name||''; }
  function sink(snapshot){
    if(!active)return Promise.resolve();
    // Save only the month selected by the annual workspace, not the independent single-card draft.
@@ -88,10 +141,10 @@ function setupAnnual(){
  function paint(){
    $('annual-start').hidden=active;$('annual-active').hidden=!active;
    $('annual-create').disabled=!ready||busy;$('annual-open').disabled=!ready||busy;
-   $('annual-resume').disabled=!ready||!project||busy;$('annual-clear').disabled=!ready||!project||busy;
+   paintLibrary();
    for(const id of ['s-year','s-month','tab-year','project-open'])$(id).disabled=active;
-   if(!active){if(!project)$('annual-months').replaceChildren();return;}
-   $('annual-title').textContent=project.year+' 年 · '+(project.selected+1)+' 月';
+   if(!active){$('annual-months').replaceChildren();return;}
+   $('annual-title').textContent=selectedMeta().name+' · '+project.year+' 年 · '+(project.selected+1)+' 月';
    const grid=$('annual-months');
    if(grid.children.length!==12){
      grid.replaceChildren();
@@ -115,28 +168,52 @@ function setupAnnual(){
    api.replace(project.months[project.selected],sink);paint();write();
  }
  function switchMonth(i){
-   if(!active||busy||i===project.selected||!canChange())return;
+   if(!active||busy||exporting||i===project.selected||!canChange())return;
    api.commit();project.selected=i;api.replace(project.months[i],sink);paint();write();
  }
  function exit(){
-   if(!active||busy||!canChange())return;
-   api.commit();active=false;api.replace(solo,null);solo=null;paint();write();message('已返回单张卡片；全年项目可继续编辑。');
+   if(!active||busy||exporting||!canChange())return;
+   api.commit();active=false;api.replace(solo,null);solo=null;write();project=null;updateName();paint();message('已返回单张卡片；全年项目可继续编辑。');
  }
+ $('annual-project-select').onchange=e=>{library.selected=e.target.value||null;project=null;updateName();paint();};
  $('annual-create').onclick=()=>{
    if(exporting||busy||!canChange())return;
-   if(project&&!confirm('用当前样式创建新的全年项目？会替换本机已有全年项目，建议先保存备份。'))return;
-   project=createAnnual(api.capture());enter();
+   try{addProject(createAnnual(api.capture()),$('annual-name').value);message('已创建独立全年项目。');}
+   catch(err){message(err.message);}
  };
- $('annual-resume').onclick=()=>{if(project&&!exporting&&!busy&&canChange())enter();};
- $('annual-exit').onclick=exit;
- $('annual-clear').onclick=async()=>{
-   if(active||busy||!project||!confirm('删除本机全年项目？不会删除单张草稿或已下载的文件。'))return;
+ $('annual-resume').onclick=async()=>{
+   if(!selectedMeta()||exporting||busy||!canChange())return;
    busy=true;paint();
-   try{if(db)await draftTransaction(db,'readwrite',s=>s.delete(ANNUAL_KEY));project=null;storageSeq++;storage('');message('本机全年项目已删除。');}
-   catch{message('全年项目删除失败。');}finally{busy=false;paint();}
+   try{project=await loadSelected();enter();message('已打开所选项目。');}
+   catch(err){message(err.message);}finally{busy=false;paint();}
+ };
+ $('annual-exit').onclick=exit;
+ $('annual-rename').onclick=async()=>{
+   const meta=selectedMeta();if(active||busy||!meta)return;
+   const name=projectTitle($('annual-name').value,'');if(!name){message('请输入项目名称。');return;}
+   const old=meta.name;meta.name=name;
+   busy=true;paint();
+   try{if(db)await draftTransaction(db,'readwrite',s=>s.put(librarySnapshot(),ANNUAL_LIBRARY_KEY));message('已重命名项目。');}
+   catch{meta.name=old;message('项目名称保存失败。');}finally{busy=false;updateName();paint();}
+ };
+ $('annual-duplicate').onclick=async()=>{
+   if(active||busy||exporting||!selectedMeta()||!canChange())return;
+   if(library.entries.length>=ANNUAL_MAX_PROJECTS){message('作品库已满，请先备份并删除项目。');return;}
+   busy=true;paint();
+   try{const name=projectTitle(selectedMeta().name.slice(0,55)+' 副本','副本');const original=await loadSelected();addProject(duplicateAnnual(original),name);message('已复制到独立项目。');}
+   catch(err){message(err.message);}finally{busy=false;paint();}
+ };
+ $('annual-clear').onclick=async()=>{
+   const meta=selectedMeta();if(active||busy||!meta||!confirm('删除项目「'+meta.name+'」？不会删除其他项目、单张草稿或已下载的文件。'))return;
+   busy=true;paint();
+   const next={version:2,entries:library.entries.filter(e=>e.id!==meta.id),selected:null};next.selected=next.entries[0]?.id||null;
+   try{
+     if(db)await draftTransaction(db,'readwrite',s=>{s.delete(annualProjectKey(meta.id));return s.put(next,ANNUAL_LIBRARY_KEY);});
+     library=next;unsaved.delete(meta.id);revisions.delete(meta.id);project=null;storageSeq++;storage('');message('所选全年项目已删除。');
+   }catch{message('全年项目删除失败。');}finally{busy=false;updateName();paint();}
  };
  $('annual-sync').onclick=()=>{
-   if(!active||busy||!canChange())return;
+   if(!active||busy||exporting||!canChange())return;
    api.commit();
    if(!confirm('将当前版式、字体和配色同步到其余 11 个月？保留各月照片、裁剪、文字、纪念日。'))return;
    const source=project.months[project.selected];
@@ -176,7 +253,7 @@ function setupAnnual(){
  };
  $('annual-save').onclick=()=>{
    if(!active||busy)return;
-   try{api.commit();if(!valid(project))throw Error('全年项目含无效设置，请检查月份。');const blob=new Blob([JSON.stringify({format:'CalendarCardAnnual',version:1,project})],{type:'application/json'});
+   try{api.commit();if(!valid(project))throw Error('全年项目含无效设置，请检查月份。');const blob=new Blob([JSON.stringify({format:'CalendarCardAnnual',version:1,name:selectedMeta().name,project})],{type:'application/json'});
      if(blob.size>ANNUAL_LIMIT)throw Error('全年项目文件大于80 MiB，请缩小照片。');
      downloadBlob(blob,'CalendarCard-'+project.year+'-annual.json');message('全年 JSON 已生成。');
    }catch(err){message(err.message);}
@@ -189,15 +266,58 @@ function setupAnnual(){
    try{
      const data=JSON.parse(await file.text());if(data?.format!=='CalendarCardAnnual'||data.version!==1||!valid(data.project))throw Error('不支持的全年项目格式或数据无效');
      for(let i=0;i<12;i++){ensure();progress('验证月份 '+(i+1)+' / 12',i);await api.validateProjectPhoto(data.project.months[i]);}
-     ensure();if(project&&!confirm('打开文件会替换本机已有全年项目，继续吗？'))throw Error('操作已取消');
-     project=data.project;enter();message('已打开全年项目。');
+     ensure();addProject(data.project,typeof data.name==='string'?data.name:data.project.year+' 年日历（导入）');message('已导入为新项目，其他项目未修改。');
    }catch(err){message(err instanceof SyntaxError?'无法解析全年 JSON 文件':err.message);}finally{unlock();}
+ };
+ function closeOverview(){
+   $('annual-overview-dialog').hidden=true;
+   $('annual-overview-grid').replaceChildren();
+   document.querySelector('.app').inert=false;document.querySelector('.hdr').inert=false;
+   $('annual-overview').focus();
+ }
+ $('annual-overview-close').onclick=closeOverview;
+ $('annual-overview-dialog').addEventListener('keydown',e=>{
+   if(e.key==='Escape'){e.preventDefault();closeOverview();}
+ });
+ $('annual-overview').onclick=async()=>{
+   if(!active||busy||exporting||!canChange())return;
+   api.commit();const original=api.beginTemporary();
+   lock();exporting=true;
+   const previews=[];
+   try{
+     if(document.fonts?.ready)await document.fonts.ready;
+     for(let i=0;i<12;i++){
+       ensure();progress('生成 '+(i+1)+' / 12 月预览',i);
+       api.showTemporary(project.months[i]);let result;
+       try{
+         // Target ~260 px on the longest edge, independent of the print size.
+         const d=printDimensions(S.size,S.mode),dpi=Math.max(20,Math.round(260/Math.max(d.inW,d.inH)));
+         result=await renderCardCanvas(dpi);
+         previews.push({src:result.canvas.toDataURL('image/png')});
+       }catch(err){previews.push({error:err.message});}
+       finally{if(result){result.canvas.width=0;result.canvas.height=0;}}
+     }
+     ensure();
+   }catch(err){message(err.message);}
+   finally{try{api.endTemporary(original);}finally{exporting=false;updatePreviewMeta();unlock();}}
+   if(cancelled||previews.length!==12)return;
+   const grid=$('annual-overview-grid');grid.replaceChildren();
+   $('annual-overview-title').textContent=selectedMeta().name+' · 全年成品总览';
+   previews.forEach((p,i)=>{
+     const b=document.createElement('button');b.type='button';b.className='annual-overview-month';
+     if(p.src){const img=document.createElement('img');img.src=p.src;img.alt=(i+1)+'月渲染成品';b.append(img);}
+     else{const error=document.createElement('span');error.className='overview-error';error.textContent=p.error;b.append(error);}
+     const label=document.createElement('span');label.textContent=monthLabel(i+1)+' 月';b.append(label);
+     b.onclick=()=>{closeOverview();switchMonth(i);};grid.append(b);
+   });
+   document.querySelector('.app').inert=true;document.querySelector('.hdr').inert=true;
+   $('annual-overview-dialog').hidden=false;$('annual-overview-close').focus();
  };
  async function batchExport(format){
    if(!active||busy||exporting||!canChange())return;
    api.commit();const original=api.beginTemporary(),dpi=Number($('annual-dpi').value);
    lock();exporting=true;
-   const items=[];
+   const items=[];let retainedBytes=0;
    try{
      if(document.fonts?.ready)await document.fonts.ready;
      // Preflight all months before expensive rendering; no partially exported collection.
@@ -214,6 +334,8 @@ function setupAnnual(){
            items.push({blob:await canvasBlob(result.canvas,'image/jpeg',.94),width:result.canvas.width,height:result.canvas.height,inW:result.dimensions.inW,inH:result.dimensions.inH});
          }
        }finally{result.canvas.width=0;result.canvas.height=0;}
+       retainedBytes+=items.at(-1).blob.size;
+       if(retainedBytes>180*1024*1024)throw Error('批量成品超过180 MiB，请选择较低 DPI 或较小版式。');
      }
      ensure();progress('正在打包全年文件…',12);
      const output=format==='zip'?await buildAnnualZip(items):buildAnnualPdf(items);ensure();
@@ -225,8 +347,23 @@ function setupAnnual(){
  $('annual-zip').onclick=()=>batchExport('zip');$('annual-pdf').onclick=()=>batchExport('pdf');
  (async()=>{
    await api.ready;
-   try{db=await openDraftDB();const draft=await draftTransaction(db,'readonly',s=>s.get(ANNUAL_KEY));if(valid(draft)){project=draft;storage('全年草稿已保存');}message(project?'有可继续编辑的全年项目。':'按当前年份和样式创建全年项目。');}
-   catch{message('本机存储不可用，仍可使用 JSON 文件保存。');}
-   ready=true;paint();
+   try{
+     db=await openDraftDB();
+     const saved=await draftTransaction(db,'readonly',s=>s.get(ANNUAL_LIBRARY_KEY));
+     if(validLibrary(saved))library=saved;
+     else if(saved)throw Error('作品库格式无效');
+     else{
+       const legacy=await draftTransaction(db,'readonly',s=>s.get(ANNUAL_KEY));
+       if(valid(legacy)){
+         const id=newId();library={version:2,entries:[projectMeta(id,legacy,legacy.year+' 年日历（旧版迁移）')],selected:id};
+         try{await draftTransaction(db,'readwrite',s=>{s.put(legacy,annualProjectKey(id));s.delete(ANNUAL_KEY);return s.put(library,ANNUAL_LIBRARY_KEY);});}
+         catch(err){unsaved.set(id,{project:legacy,rev:0});throw err;}
+         message('已迁移 V2.0 全年草稿。');
+       }
+     }
+     if(library.entries.length){if(!selectedMeta())library.selected=library.entries[0].id;storage('已读取本机作品库');}
+     if(!$('annual-status').textContent.includes('迁移'))message(library.entries.length?'选择作品继续编辑，或新建一套。':'按当前年份和样式创建全年项目。');
+   }catch{db?.close();db=null;message('作品库读取或迁移失败，请保留旧稿并使用 JSON 备份。');}
+   ready=true;updateName();paint();
  })();
 }

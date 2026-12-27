@@ -83,3 +83,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .annual-progress{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#24221e99;padding:24px}
 .annual-progress>div{display:grid;gap:14px;padding:24px;width:min(340px,100%);background:var(--sidebar);color:var(--text);border-radius:12px}
 .annual-progress progress{width:100%;accent-color:var(--gold-dark)}
+
+/* V2.1: annual library and rendered sheet overview */
+#annual-name{width:100%;border:1px solid var(--border);border-radius:6px;background:var(--section);color:var(--text);padding:8px;font:inherit;min-width:0}
+#annual-project-select{width:100%;min-width:0}
+#annual-project-meta{margin:0;min-height:1em}
+#annual-title{overflow-wrap:anywhere;min-width:0}
+.annual-overview-dialog>div.annual-overview-body{width:min(880px,100%);max-height:90vh;overflow:auto;padding:18px;gap:8px}
+.annual-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.annual-overview-month{display:flex;flex-direction:column;gap:6px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--section);color:var(--text);cursor:pointer;min-width:0;font:inherit}
+.annual-overview-month img{display:block;max-width:100%;width:auto;height:150px;object-fit:contain}
+.annual-overview-month .overview-error{min-height:92px;display:grid;place-items:center;font-size:11px;color:#b35d36;overflow-wrap:anywhere}
+@media(max-width:760px){.annual-overview-dialog{padding:12px}.annual-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.annual-overview-month img{height:115px}.annual-overview-dialog>div.annual-overview-body{padding:12px}}

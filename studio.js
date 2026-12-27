@@ -105,9 +105,13 @@ function updatePreviewMeta(){
  meta.classList.toggle('warn',!!layoutWarning);
  for(const id of ['export-btn','export-top'])$(id).disabled=exporting||!!layoutWarning;
 }
+// Lookup table avoids eight bitwise rounds per byte during large PNG/ZIP exports.
+const CRC_TABLE=Uint32Array.from({length:256},(_,n)=>{
+ for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);return n>>>0;
+});
 function crc32(bytes){
  let crc=0xffffffff;
- for(const b of bytes){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+ for(const b of bytes)crc=(crc>>>8)^CRC_TABLE[(crc^b)&255];
  return (crc^0xffffffff)>>>0;
 }
 async function pngWithDpi(blob,dpi){
