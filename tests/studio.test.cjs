@@ -207,3 +207,10 @@ test('V2.3 template imports never silently overwrite same-name records',()=>{
  const long='x'.repeat(40);assert.equal(ctx.uniqueTemplateName(long,[{name:long}]).length,40);
  assert.throws(()=>ctx.uniqueTemplateName(' ',[]),/请输入/);
 });
+
+vm.runInContext(fs.readFileSync(path.join(root,'time.js'),'utf8'),ctx);
+test('V3.0 alpha 100-day challenge spans leap days and calendar years without DST drift',()=>{
+ assert.equal(ctx.dayAt('2028-02-28',1),'2028-02-29');assert.equal(ctx.dayAt('2028-02-28',2),'2028-03-01');assert.equal(ctx.dayAt('2027-12-30',3),'2028-01-02');assert.equal(ctx.dayAt('2027-02-29',0),null);
+ const p={format:'CalendarCardChallenge',version:1,title:'100 天',goal:'复习',start:'2027-12-30',theme:'linen',done:Array(100).fill(false)};
+ assert.equal(ctx.validChallenge(p),true);assert.equal(ctx.dayAt(p.start,99),'2028-04-07');assert.equal(ctx.validChallenge({...p,done:[true]}),false);assert.equal(ctx.validChallenge({...p,theme:'invalid'}),false);
+});

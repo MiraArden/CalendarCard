@@ -8,3 +8,5 @@
 - V2.2 pushed: remote 5968e06, Vercel success. V2.3 portable template library implemented, focused and full Chromium regressions and 26 unit tests passed; see QA-V2.3. Next: V2.4 offline shell/accessibility.
 
 - V2.3 pushed: remote fcb5f4f, Vercel success. V2.4 offline shell, update wait, and accessible annual dialogs implemented. See QA-V2.4 for tests. Next: V3.0 time creation.
+
+- V2.4 pushed: remote cc5ec87, Vercel success. V3.0 Alpha.1 100-day challenge implemented; 27 unit tests, full main regression and targeted offline/challenge tests passed; full V3.0 remains planned. Next: wallpaper/memory and multi-habit templates.

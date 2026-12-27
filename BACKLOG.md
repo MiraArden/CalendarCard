@@ -20,5 +20,6 @@
 
 ## V3.0
 - [ ] Define reusable time-based card types without breaking old calendar projects.
-- [ ] 100-day challenge card, wallpaper, personal memory/goal cards.
+- [x] 100-day challenge card with one daily action (Alpha.1).
+- [ ] Wallpaper and personal memory/goal cards; multiple habits.
 - [ ] Evaluate a private time capsule format and explicit export/backup.
