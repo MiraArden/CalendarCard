@@ -163,3 +163,29 @@ test('V2.1 independent project duplication copies monthly fields and events',()=
  assert.equal(copy.months[4].state.uploadedImg,'data');
 });
 test('CRC32 IEEE reference vector',()=>assert.equal(ctx.crc32(Buffer.from('123456789')),0xcbf43926));
+
+test('V2.2 A4 landscape packs 12 original-size 4x6 portrait cards onto six sheets',()=>{
+ const cards=Array.from({length:12},()=>({inW:4,inH:6}));
+ const sheets=ctx.planImposition(cards,'a4-land');
+ assert.equal(sheets.length,6);
+ assert.deepEqual(Array.from(sheets.flatMap(s=>s.items.map(i=>i.index))),Array.from({length:12},(_,i)=>i));
+ for(const s of sheets){assert.equal(s.items.length,2);assert.ok(Math.abs(s.width-841.88976)<.001);assert.ok(Math.abs(s.height-595.27559)<.001);for(const i of s.items){assert.equal(i.w,288);assert.equal(i.h,432);assert.ok(i.x>=8*72/25.4-1e-5&&i.y>=8*72/25.4-1e-5);assert.ok(i.x+i.w<=s.width-8*72/25.4+1e-5&&i.y+i.h<=s.height-8*72/25.4+1e-5);}assert.ok(s.items[1].x-s.items[0].x-288>=8*72/25.4-1e-5);}
+});
+test('V2.2 mixed dimensions preserve input order and do not overlap; oversized sheets are rejected',()=>{
+ const cards=[{inW:6,inH:4},{inW:4,inH:6},{inW:5,inH:7},{inW:6,inH:6},{inW:4,inH:6}];
+ const sheets=ctx.planImposition(cards,'a3-land');
+ assert.deepEqual(Array.from(sheets.flatMap(s=>s.items.map(i=>i.index))),[0,1,2,3,4]);
+ for(const s of sheets)for(const a of s.items)for(const b of s.items)if(a!==b)assert.ok(a.x+a.w<=b.x+1e-5||b.x+b.w<=a.x+1e-5||a.y+a.h<=b.y+1e-5||b.y+b.h<=a.y+1e-5);
+ assert.throws(()=>ctx.planImposition([{inW:210/25.4,inH:297/25.4}],'a4'),/无法按原尺寸/);
+ assert.throws(()=>ctx.planImposition(cards,'bad'),/不支持/);
+});
+test('V2.2 imposed PDF xrefs, original-size matrices and optional vector crop marks',async()=>{
+ const cards=Array.from({length:3},()=>({inW:4,inH:6,width:1200,height:1800,blob:new Blob([Uint8Array.from([255,216,255,217])])}));
+ for(const mark of [true,false]){
+  const pdf=Buffer.from(await ctx.buildImposedPdf(cards,'a4-land',mark).arrayBuffer()).toString('latin1');
+  assert.match(pdf,/\/Count 2/);assert.equal((pdf.match(/288\.00000 0\.00000 0\.00000 432\.00000/g)||[]).length,3);
+  assert.equal((pdf.match(/ l S/g)||[]).length,mark?24:0);
+  const xref=Number(pdf.match(/startxref\n(\d+)/)[1]);const lines=pdf.slice(xref).split('\n');const count=Number(lines[1].split(' ')[1]);
+  for(let i=1;i<count;i++)assert.ok(pdf.slice(Number(lines[i+2].slice(0,10))).startsWith(i+' 0 obj'));
+ }
+});

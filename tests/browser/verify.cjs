@@ -314,7 +314,18 @@ async function compareExport(page,name,dpi=150,dimensions=[900,600]) {
   assert.equal((pdf.toString('latin1').match(/\/MediaBox \[0 0 288\.0000 432\.0000\]/g)||[]).length,12);
   await page.waitForFunction(()=>document.querySelector('#annual-progress').hidden);
   assert.equal(await page.evaluate(()=>JSON.stringify(workspaceAPI.capture())),beforeBatch);
-  if(process.env.CALENDAR_QA_ARTIFACT_DIR){await fs.mkdir(process.env.CALENDAR_QA_ARTIFACT_DIR,{recursive:true});await fs.writeFile(path.join(process.env.CALENDAR_QA_ARTIFACT_DIR,'annual.zip'),zip);await fs.writeFile(path.join(process.env.CALENDAR_QA_ARTIFACT_DIR,'annual.pdf'),pdf);}
+  // Physical-size 300 DPI imposition: two 4x6 portraits per A4 landscape sheet.
+  assert.match(await page.locator('#annual-print-plan').textContent(),/6 张纸/);
+  await page.locator('#annual-dpi').selectOption('300');
+  const [printDownload]=await Promise.all([page.waitForEvent('download',{timeout:180000}),page.locator('#annual-print').click()]);
+  const printPDF=await fs.readFile(await printDownload.path());
+  assert.match(printPDF.toString('latin1'),/\/Count 6/);
+  assert.equal((printPDF.toString('latin1').match(/\/Width 1200 \/Height 1800/g)||[]).length,12);
+  await page.waitForFunction(()=>document.querySelector('#annual-progress').hidden);
+  assert.equal(await page.evaluate(()=>JSON.stringify(workspaceAPI.capture())),beforeBatch);
+  await page.locator('#annual-dpi').selectOption('150');
+  console.log('PASS: V2.2 300 DPI imposition, six sheets and 12 original-size cards');
+  if(process.env.CALENDAR_QA_ARTIFACT_DIR){await fs.mkdir(process.env.CALENDAR_QA_ARTIFACT_DIR,{recursive:true});await fs.writeFile(path.join(process.env.CALENDAR_QA_ARTIFACT_DIR,'annual.zip'),zip);await fs.writeFile(path.join(process.env.CALENDAR_QA_ARTIFACT_DIR,'annual.pdf'),pdf);await fs.writeFile(path.join(process.env.CALENDAR_QA_ARTIFACT_DIR,'imposed.pdf'),printPDF);}
   await page.locator('#annual-exit').click();
   await page.locator('#annual-file').setInputFiles({name:'bad-annual.json',mimeType:'application/json',buffer:Buffer.from('{"format":"CalendarCardAnnual","version":1,"project":{}}')});
   await page.waitForFunction(()=>document.querySelector('#annual-status').textContent.includes('无效'));

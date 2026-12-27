@@ -75,6 +75,54 @@ function buildAnnualPdf(pages){
  add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
  return new Blob(parts,{type:'application/pdf'});
 }
+// Physical-size print imposition. Coordinates are PDF points (72 per inch), no resizing.
+const MM_PT=72/25.4, PRINT_PAPERS={a4:[210,297],'a4-land':[297,210],a3:[297,420],'a3-land':[420,297]};
+function planImposition(cards,paper,marginMM=8,gapMM=8){
+ const size=PRINT_PAPERS[paper];if(!size)throw Error('不支持的纸张规格');
+ const [width,height]=size.map(mm=>mm*MM_PT),margin=marginMM*MM_PT,gap=gapMM*MM_PT,eps=.00001;
+ if(!Number.isFinite(margin)||!Number.isFinite(gap)||margin<0||gap<0||margin*2>=Math.min(width,height))throw Error('无效打印边距');
+ let sheets=[],items=[],x=margin,top=margin,rowH=0;
+ const next=()=>{if(items.length)sheets.push({width,height,items});items=[];x=margin;top=margin;rowH=0;};
+ cards.forEach((card,index)=>{
+   const w=card.inW*72,h=card.inH*72;
+   if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||w>width-2*margin+eps||h>height-2*margin+eps)throw Error((index+1)+'月卡片无法按原尺寸放入纸张，请更换纸张或卡片尺寸。');
+   if(x+w>width-margin+eps){top+=rowH+gap;x=margin;rowH=0;}
+   if(top+h>height-margin+eps)next();
+   items.push({index,x,y:height-top-h,w,h});
+   x+=w+gap;rowH=Math.max(rowH,h);
+ });
+ next();return sheets;
+}
+function buildImposedPdf(cards,paper,marks=true){
+ const sheets=planImposition(cards,paper),enc=new TextEncoder(),parts=[],offsets=[0];let offset=0,id=3;
+ const add=v=>{const b=typeof v==='string'?enc.encode(v):v;parts.push(b);offset+=b.size??b.byteLength;};
+ const obj=(n,body)=>{offsets[n]=offset;add(n+' 0 obj\n');for(const p of body)add(p);add('\nendobj\n');};
+ const ids=sheets.map(s=>{const n=id;id+=2+s.items.length;return n;});
+ const f=n=>n.toFixed(5),line=(a,b,c,d)=>[a,b,'m',c,d,'l S'].map(v=>typeof v==='number'?f(v):v).join(' ')+'\n';
+ add('%PDF-1.4\n');obj(1,['<< /Type /Catalog /Pages 2 0 R >>']);obj(2,['<< /Type /Pages /Count '+sheets.length+' /Kids ['+ids.map(n=>n+' 0 R').join(' ')+'] >>']);
+ sheets.forEach((sheet,i)=>{
+   const n=ids[i],resources=sheet.items.map((_,j)=>'/Im'+j+' '+(n+2+j)+' 0 R').join(' ');
+   let content='';
+   sheet.items.forEach(({index,x,y,w,h},j)=>{
+     content+='q\n'+[w,0,0,h,x,y].map(f).join(' ')+' cm\n/Im'+j+' Do\nQ\n';
+     if(marks){
+       // 1 mm separation, 3 mm mark length; fit in fixed 8 mm margins and gutters.
+       const a=MM_PT,b=4*MM_PT;content+='q 0 G 0.35 w\n';
+       for(const [cx,cy,dx,dy] of [[x,y,-1,-1],[x+w,y,1,-1],[x,y+h,-1,1],[x+w,y+h,1,1]]){
+         content+=line(cx+dx*a,cy,cx+dx*b,cy)+line(cx,cy+dy*a,cx,cy+dy*b);
+       }
+       content+='Q\n';
+     }
+     const p=cards[index];
+     obj(n+2+j,['<< /Type /XObject /Subtype /Image /Width '+p.width+' /Height '+p.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.blob.size+' >>\nstream\n',p.blob,'\nendstream']);
+   });
+   obj(n,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+f(sheet.width)+' '+f(sheet.height)+'] /Resources << /XObject << '+resources+' >> >> /Contents '+(n+1)+' 0 R >>']);
+   obj(n+1,['<< /Length '+enc.encode(content).length+' >>\nstream\n'+content+'endstream']);
+ });
+ const start=offset;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');for(let i=1;i<offsets.length;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+ add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
+ return new Blob(parts,{type:'application/pdf'});
+}
 function setupAnnual(){
  const api=workspaceAPI;
  const canChange=()=>{if(uploadPending||(!active&&$('project-open').disabled)){message('照片或项目正在读取，请稍后再操作。');return false;}return true;};
@@ -145,6 +193,7 @@ function setupAnnual(){
    for(const id of ['s-year','s-month','tab-year','project-open'])$(id).disabled=active;
    if(!active){$('annual-months').replaceChildren();return;}
    $('annual-title').textContent=selectedMeta().name+' · '+project.year+' 年 · '+(project.selected+1)+' 月';
+   updatePrintPlan();
    const grid=$('annual-months');
    if(grid.children.length!==12){
      grid.replaceChildren();
@@ -313,9 +362,17 @@ function setupAnnual(){
    document.querySelector('.app').inert=true;document.querySelector('.hdr').inert=true;
    $('annual-overview-dialog').hidden=false;$('annual-overview-close').focus();
  };
+ function updatePrintPlan(){
+   if(!active||!project)return;
+   try{const cards=project.months.map(p=>printDimensions(p.fields['s-size'],p.state.mode));const sheets=planImposition(cards,$('annual-paper').value);$('annual-print-plan').textContent='预计 '+sheets.length+' 张纸 · 原尺寸 · 8 mm 边距及间距';$('annual-print').disabled=false;}
+   catch(err){$('annual-print-plan').textContent=err.message;$('annual-print').disabled=true;}
+ }
+ $('annual-paper').onchange=updatePrintPlan;
  async function batchExport(format){
    if(!active||busy||exporting||!canChange())return;
-   api.commit();const original=api.beginTemporary(),dpi=Number($('annual-dpi').value);
+   api.commit();const paper=$('annual-paper').value,marks=$('annual-crop-marks').checked;
+   if(format==='print'){try{planImposition(project.months.map(p=>printDimensions(p.fields['s-size'],p.state.mode)),paper);}catch(err){message(err.message);return;}}
+   const original=api.beginTemporary(),dpi=Number($('annual-dpi').value);
    lock();exporting=true;
    const items=[];let retainedBytes=0;
    try{
@@ -338,13 +395,14 @@ function setupAnnual(){
        if(retainedBytes>180*1024*1024)throw Error('批量成品超过180 MiB，请选择较低 DPI 或较小版式。');
      }
      ensure();progress('正在打包全年文件…',12);
-     const output=format==='zip'?await buildAnnualZip(items):buildAnnualPdf(items);ensure();
-     downloadBlob(output,'CalendarCard-'+project.year+'-'+dpi+'dpi.'+format);message('全年 '+format.toUpperCase()+' 已生成，12 张月历。');
+     const output=format==='zip'?await buildAnnualZip(items):format==='print'?buildImposedPdf(items,paper,marks):buildAnnualPdf(items);ensure();
+     const suffix=format==='print'?'-'+paper+'-print.pdf':'.'+format;
+     downloadBlob(output,'CalendarCard-'+project.year+'-'+dpi+'dpi'+suffix);message(format==='print'?'打印拼版 PDF 已生成，按实际大小打印。':'全年 '+format.toUpperCase()+' 已生成，12 张月历。');
    }catch(err){message(err.message);}finally{
      try{api.endTemporary(original);}finally{exporting=false;updatePreviewMeta();unlock();}
    }
  }
- $('annual-zip').onclick=()=>batchExport('zip');$('annual-pdf').onclick=()=>batchExport('pdf');
+ $('annual-zip').onclick=()=>batchExport('zip');$('annual-pdf').onclick=()=>batchExport('pdf');$('annual-print').onclick=()=>batchExport('print');
  (async()=>{
    await api.ready;
    try{

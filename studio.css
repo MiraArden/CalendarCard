@@ -95,3 +95,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .annual-overview-month img{display:block;max-width:100%;width:auto;height:150px;object-fit:contain}
 .annual-overview-month .overview-error{min-height:92px;display:grid;place-items:center;font-size:11px;color:#b35d36;overflow-wrap:anywhere}
 @media(max-width:760px){.annual-overview-dialog{padding:12px}.annual-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.annual-overview-month img{height:115px}.annual-overview-dialog>div.annual-overview-body{padding:12px}}
+
+.print-mark-option{display:flex;align-items:center;gap:8px;font-size:12px;margin:8px 0;}
+.print-mark-option input{width:auto;accent-color:var(--accent,#a78b53);}

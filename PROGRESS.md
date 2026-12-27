@@ -1,0 +1,6 @@
+# Current development state
+
+- Repository: MiraArden/CalendarCard; PR #2; branch feat/calendar-studio-v1.1.
+- V2.1 verified baseline: remote 1507e54, tree 24ca563a6e2efa07351c7f773fbcef84ce221b13.
+- V2.2 implemented physical-size A4/A3 print imposition; 24 unit tests and full Chromium suite including 6-sheet 300 DPI imposition passed. See docs/QA-V2.2.md. Next: V2.3 portable style templates.
+- Main remains unchanged. Continue from BACKLOG.md; never assume previous tool session or local files survive.

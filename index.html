@@ -317,6 +317,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
           <button id="annual-pdf" class="reset-img-btn">全年 PDF</button>
           <button id="annual-save" class="reset-img-btn">保存全年 JSON</button>
         </div>
+        <label class="lbl" for="annual-paper">打印拼版纸张</label>
+        <select id="annual-paper" data-workspace-ignore>
+          <option value="a4-land">A4 横向</option><option value="a4">A4 纵向</option>
+          <option value="a3">A3 纵向</option><option value="a3-land">A3 横向</option>
+        </select>
+        <label class="print-mark-option"><input type="checkbox" id="annual-crop-marks" data-workspace-ignore checked> 添加裁切线</label>
+        <p id="annual-print-plan" class="gallery-label" role="status"></p>
+        <button id="annual-print" class="reset-img-btn">下载打印拼版 PDF</button>
       </div>
       <input id="annual-photos" type="file" accept="image/*" multiple hidden data-workspace-ignore>
       <input id="annual-file" type="file" accept=".json,application/json" hidden data-workspace-ignore>

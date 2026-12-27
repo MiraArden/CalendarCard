@@ -1,0 +1,24 @@
+# Development backlog
+
+## V2.2
+- [x] A4/A3 paper orientation and physical-size, order-preserving sheet packing.
+- [x] Optional vector crop marks; reject cards that would need scaling.
+- [x] Unit tests for fit, overlap, PDF xrefs and vector crop marks.
+- [x] Test actual 300 DPI imposition and independently parse generated PDF (see QA).
+- [ ] Stress-test 12 large A4 300 DPI pages and storage failure; not required for normal imposition.
+- [ ] Later: user-configurable margins with minimum crop mark clearance, bleed/CMYK only after explicit product decision.
+
+## V2.3
+- [ ] Portable style-only template JSON (no original photo or personal events).
+- [ ] Validate import, prevent overwrite by default, allow existing templates to be applied.
+- [ ] Test import/export, old presets, invalid payloads and mobile layout.
+
+## V2.4
+- [ ] Offline shell/versioned cache, clear update UX.
+- [ ] Keyboard focus, touch controls and narrower layouts.
+- [ ] Actual Safari/Firefox and remote preview validation when available.
+
+## V3.0
+- [ ] Define reusable time-based card types without breaking old calendar projects.
+- [ ] 100-day challenge card, wallpaper, personal memory/goal cards.
+- [ ] Evaluate a private time capsule format and explicit export/backup.
