@@ -226,3 +226,14 @@ test('wallpaper cover crop preserves aspect and bounds at extreme offsets',()=>{
    assert.ok(sx>=0&&sy>=0&&sx+w<=1200.00001&&sy+h<=800.00001);assert.ok(Math.abs(w/h-600/1300)<1e-9);
  }
 });
+
+vm.runInContext(fs.readFileSync(path.join(root,'memory.js'),'utf8'),ctx);
+test('annual memory has 12 independent months, valid years and validated image records',()=>{
+ const p=ctx.blankMemory(2028);p.months[0].note='First';assert.equal(p.months[1].note,'');
+ assert.equal(ctx.validMemory(p),true);assert.equal(ctx.validMemory({...p,year:2100}),false);
+ p.months[0].blob=new Blob(['x'],{type:'image/png'});assert.equal(ctx.validMemory(p),false);p.months[0].blob=new Blob(['x'],{type:'image/jpeg'});assert.equal(ctx.validMemory(p),true);
+});
+test('annual memory tile geometry fits poster and photos crop within source',()=>{
+ const tiles=Array.from({length:12},(_,i)=>ctx.memoryTile(i));assert.ok(tiles.every(t=>t.x>=32&&t.y>=152&&t.x+t.w<=568&&t.y+t.h<=734));
+ const [x,y,w,h]=ctx.memoryCrop(400,800,170,99);assert.ok(x>=0&&y>=0&&x+w<=400.00001&&y+h<=800.00001);assert.ok(Math.abs(w/h-170/99)<1e-9);
+});
