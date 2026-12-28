@@ -7,6 +7,7 @@
 | V2.3 | Portable original style templates, management, safe import/export | Done |
 | V2.4 | Mobile interaction, PWA/offline shell, accessibility | Implemented; Safari/Firefox and device install pending |
 | V3.0 Alpha.1 | 100-day challenge and single daily action | Implemented |
-| V3.0 | Personal time creation: memory, wallpaper, multi-habit tracking and capsule modes | In progress, split into testable increments |
+| V3.0 Alpha.2 | Phone calendar wallpaper, photo crop, three sizes, offline PNG | Implemented |
+| V3.0 | Personal time creation: memory, multi-habit tracking and capsule modes | In progress, split into testable increments |
 
 Keep the product local-first and useful without accounts. Avoid feature scope expansion for its own sake. Release-ready means actual tests, clear limitations, updated docs, verified PR and deployment; production merge requires owner approval.

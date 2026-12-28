@@ -119,3 +119,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 }
 
 .time-link{white-space:nowrap;font-size:12px;font-weight:600;color:var(--gold-dark);text-decoration:none;border:1px solid var(--border);border-radius:7px;padding:7px 9px}.time-link:hover{text-decoration:underline}@media(max-width:400px){.time-link{padding:5px;font-size:11px}.hdr-right{gap:5px}}
+
+.creative-entry{padding:12px 16px;border-bottom:1px solid var(--border)}.creative-entry a{display:block;text-align:center}

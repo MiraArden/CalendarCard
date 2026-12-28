@@ -7,3 +7,15 @@ label{display:block;font-weight:600;margin:16px 0 6px;font-size:13px}input:not([
 .progress{margin:24px 0 18px}.progress-row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.progress-row strong{font-size:24px;font-family:Georgia,serif}.progress-row span{font-size:12px;color:var(--muted)}progress{width:100%;accent-color:var(--accent);height:12px}.primary{background:#79532d;color:white;width:100%;border-color:#79532d;font-weight:600}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.subtle{background:transparent;border:none;text-decoration:underline;color:var(--muted);font-size:13px;min-height:35px}#challenge-status,#offline-status{color:var(--muted);font-size:12px;margin:9px 0 0;overflow-wrap:anywhere}
 .preview{min-width:0;display:flex;flex-direction:column;align-items:center}.card-shell{position:relative;width:min(100%,600px);box-shadow:0 18px 42px #392a1733;border-radius:3px;overflow:visible}canvas{width:100%;height:auto;display:block;border-radius:3px}#challenge-grid{position:absolute;left:6.666667%;top:25.625%;width:85.5%;height:64.125%;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(10,minmax(0,1fr));gap:1.364522%;}#challenge-grid button{background:transparent;border:0;min-height:0;min-width:0;padding:0;border-radius:5px;touch-action:manipulation}#challenge-grid button:hover{background:#94764225}#challenge-grid button:focus-visible{outline:3px solid #b07b3b;outline-offset:1px;z-index:1}.preview-note{font-size:12px;color:var(--muted);margin:14px 0;text-align:center}
 @media(max-width:720px){main{padding:8px 16px 28px;grid-template-columns:1fr;gap:24px}.settings{padding:20px}header{padding:16px}.preview{order:-1}.card-shell{max-width:440px}h1{font-size:26px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.creative-nav{display:flex;gap:16px;flex-wrap:wrap;justify-content:flex-end}
+.wallpaper-page .wall-frame{position:relative;width:min(100%,350px);overflow:hidden;border-radius:20px;box-shadow:0 18px 48px #392a1733;border:4px solid #292722;background:#fff}
+.wallpaper-page .wall-frame canvas{border-radius:0}
+.wallpaper-page #wall-guide-box{position:absolute;inset:6% 7% auto;height:25%;border:1px dashed #fff9;background:#1112;border-radius:14px;display:grid;place-items:center;color:white;text-shadow:0 1px 4px #000;font-size:12px;pointer-events:none}
+.wallpaper-page #wall-guide-box[hidden],.wall-adjust[hidden]{display:none}
+.wall-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wall-help,#wall-status{font-size:12px;color:var(--muted);margin:8px 0;overflow-wrap:anywhere}
+.wallpaper-page input[type=file]{width:100%;font-size:12px}.wallpaper-page input[type=range]{min-height:24px;padding:0;accent-color:var(--accent);border:0}
+.wall-check{display:flex;align-items:center;gap:8px;font-weight:400;margin:18px 0}.wall-check input[type=checkbox]{width:auto;min-height:0}
+.wallpaper-page .settings{min-width:0}.wallpaper-page .preview-note{max-width:380px;margin:10px 0 0}
+@media(max-width:720px){.wallpaper-page .wall-frame{width:min(100%,250px)}.creative-nav{gap:12px;font-size:13px}}

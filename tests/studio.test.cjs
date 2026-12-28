@@ -214,3 +214,15 @@ test('V3.0 alpha 100-day challenge spans leap days and calendar years without DS
  const p={format:'CalendarCardChallenge',version:1,title:'100 天',goal:'复习',start:'2027-12-30',theme:'linen',done:Array(100).fill(false)};
  assert.equal(ctx.validChallenge(p),true);assert.equal(ctx.dayAt(p.start,99),'2028-04-07');assert.equal(ctx.validChallenge({...p,done:[true]}),false);assert.equal(ctx.validChallenge({...p,theme:'invalid'}),false);
 });
+
+vm.runInContext(fs.readFileSync(path.join(root,'wallpaper.js'),'utf8'),ctx);
+test('V3.0 alpha.2 wall calendar respects leap year and both week starts',()=>{
+ const mon=Array.from(ctx.wallMonth(2028,2,1)),sun=Array.from(ctx.wallMonth(2028,2,0));
+ assert.equal(mon.indexOf(1),1);assert.equal(sun.indexOf(1),2);assert.equal(mon.filter(Boolean).length,29);assert.equal(ctx.wallMonth(2027,2,1).filter(Boolean).length,28);
+});
+test('wallpaper cover crop preserves aspect and bounds at extreme offsets',()=>{
+ for(const [zoom,x,y] of [[100,0,0],[250,100,100],[150,50,70]]){
+   const [sx,sy,w,h]=ctx.wallCrop(1200,800,600,1300,zoom,x,y);
+   assert.ok(sx>=0&&sy>=0&&sx+w<=1200.00001&&sy+h<=800.00001);assert.ok(Math.abs(w/h-600/1300)<1e-9);
+ }
+});

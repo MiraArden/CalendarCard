@@ -10,3 +10,5 @@
 - V2.3 pushed: remote fcb5f4f, Vercel success. V2.4 offline shell, update wait, and accessible annual dialogs implemented. See QA-V2.4 for tests. Next: V3.0 time creation.
 
 - V2.4 pushed: remote cc5ec87, Vercel success. V3.0 Alpha.1 100-day challenge implemented; 27 unit tests, full main regression and targeted offline/challenge tests passed; full V3.0 remains planned. Next: wallpaper/memory and multi-habit templates.
+
+- V3.0 Alpha.1 pushed: remote 9d0b114, Vercel success. Alpha.2 phone wallpaper implemented; 29 unit tests, full main suite, wallpaper, offline and challenge browser tests passed; next: annual memory cards. See QA-V3.0-alpha.2.
