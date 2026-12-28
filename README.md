@@ -2,13 +2,13 @@
 
 将照片、颜色和日历组合成可以打印、收藏与分享的个性化作品。CalendarCard 是无需注册或构建的轻量级纯前端编辑器，保留米白与香槟金的视觉风格。
 
-[正式站点](https://calendarcard.vercel.app/) · [V3.0 Alpha 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-alpha.3.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
+[正式站点](https://calendarcard.vercel.app/) · [V3.0 Alpha 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-alpha.4.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
 
-> 当前开发版本：**V3.0 Alpha.3**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
+> 当前开发版本：**V3.0 Alpha.4**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
 
 ## 核心功能
 
-- **年度记忆海报（V3.0 Alpha.3）**：按年份独立保存 12 个月代表照片与文字，三套风格、点击月份编辑、2400×3200 PNG。
+- **年度记忆海报（V3.0 Alpha.3）**：按年份独立保存 12 个月代表照片与文字，三套风格、点击月份编辑、2400×3200 PNG，Alpha.4 新增可编辑 JSON 备份。
 - **手机日历壁纸（V3.0 Alpha.2）**：三种精确像素尺寸、四套渐变、照片裁剪、年月及周起始日、锁屏时钟参考区和本地 PNG 导出。
 - **100 天挑战卡（V3.0 Alpha）**：独立时间创作页面，每日打卡、进度、三套视觉风格、本机独立保存、JSON 备份与高清 PNG。
 - **全年作品库**：命名、新建、复制、重命名、删除最多 20 套本机全年作品，独立保存；旧 V2.0 全年草稿自动迁移。
@@ -55,7 +55,7 @@ python -m http.server 8000
 
 从主编辑器「年度记忆」或时间创作页面导航进入。选择 2000–2099 年，为每月添加代表照片及最多 22 字符的文字，设置标题（28 字符）与亚麻、森林、海盐配色；点击海报月份或选择下拉框编辑。照片支持 JPEG/PNG/WebP，原始文件不超过 15 MiB、解码不超过 4000 万像素；缩小至长边最多 1200 像素并转换为 JPEG（最多 2 MiB），透明背景填白，居中裁剪。每年独立保存于本机 IndexedDB，照片无需上传，刷新和离线可以恢复。删除照片需确认，保留当月文字。导出 2400×3200 PNG，选中边框不进入成品，不含精确 DPI 元数据。
 
-请等待「本机已保存」后离开。浏览器清理站点数据、使用其他域名或设备、存储驱逐可能令编辑稿丢失。当前尚无年度记忆可编辑 JSON 备份或多标签页合并；照片压缩稿不是原始照片的备份，建议同时保留原图与导出 PNG。
+请等待「本机已保存」后离开。浏览器清理站点数据、使用其他域名或设备、存储驱逐可能令编辑稿丢失。选择「保存记忆 JSON」备份当前年份的标题、风格、12 月文字及压缩照片；文件上限 34 MiB，未加密。导入时先验证版本、字段、JPEG 尺寸与解码，再整体写入对应年份；同年份覆盖前确认，取消、格式错误或写入失败保留原稿。跨年份导入后进入目标年份。没有多标签页合并，照片压缩稿不是原始照片的备份，建议同时保留原图、JSON 和 PNG。
 
 ### 离线使用与版本更新（V2.4）
 
@@ -172,7 +172,7 @@ npm --prefix tests/browser test
 
 独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
 
-本轮本地验收：**31 项单元测试、20 次单张 PNG 导出、12 张 ZIP 内 PNG、12 页 PDF、6 页 300 DPI 拼版 PDF、12 张成品预览、作品库交互及挑战卡 PNG/JSON、壁纸 PNG、年度记忆 PNG 与离线回归通过**。背景采样最大 RGB 单通道误差为 2/255，详见 [QA-V3.0-alpha.3.md](docs/QA-V3.0-alpha.3.md)。此结果仅适用于已测试的 Chromium 和用例，并不表示不同浏览器、所有字体或任意照片完全一致。
+本轮本地验收：**33 项单元测试、20 次单张 PNG 导出、12 张 ZIP 内 PNG、12 页 PDF、6 页 300 DPI 拼版 PDF、12 张成品预览、作品库交互及挑战卡 PNG/JSON、壁纸 PNG、年度记忆 PNG/JSON 与离线回归通过**。背景采样最大 RGB 单通道误差为 2/255，详见 [QA-V3.0-alpha.4.md](docs/QA-V3.0-alpha.4.md)。此结果仅适用于已测试的 Chromium 和用例，并不表示不同浏览器、所有字体或任意照片完全一致。
 
 ## 第三方依赖、隐私与限制
 
@@ -195,7 +195,8 @@ npm --prefix tests/browser test
 | V2.4 | 移动端、离线使用与可访问性 |
 | V3.0 Alpha.1 | 100 天挑战卡（已实现） |
 | V3.0 Alpha.2 | 手机日历壁纸（已实现） |
-| V3.0 Alpha.3 | 年度记忆海报（本轮实现） |
-| V3.0 正式版 | 年度记忆便携备份、多习惯记录、个人时间胶囊（待后续实现） |
+| V3.0 Alpha.3 | 年度记忆海报（已实现） |
+| V3.0 Alpha.4 | 年度记忆便携 JSON 备份（本轮实现） |
+| V3.0 正式版 | 多习惯记录、个人时间胶囊（待后续实现） |
 
 每轮变更保留独立提交、测试记录及 [CHANGELOG](docs/CHANGELOG.md)；未完成的浏览器验收不标记为通过。

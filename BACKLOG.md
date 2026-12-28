@@ -23,6 +23,7 @@
 - [x] 100-day challenge card with one daily action (Alpha.1).
 - [x] Phone calendar wallpaper (Alpha.2).
 - [x] Annual memory posters with independent per-year storage (Alpha.3).
-- [ ] Portable annual memory backup/import; multiple habits.
+- [x] Portable annual memory backup/import (Alpha.4).
+- [ ] Multiple habits.
 - [ ] Stress-test all 12 high-resolution memory photos, storage failures, and real mobile devices.
 - [ ] Evaluate a private time capsule format and explicit export/backup.

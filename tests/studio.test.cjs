@@ -237,3 +237,14 @@ test('annual memory tile geometry fits poster and photos crop within source',()=
  const tiles=Array.from({length:12},(_,i)=>ctx.memoryTile(i));assert.ok(tiles.every(t=>t.x>=32&&t.y>=152&&t.x+t.w<=568&&t.y+t.h<=734));
  const [x,y,w,h]=ctx.memoryCrop(400,800,170,99);assert.ok(x>=0&&y>=0&&x+w<=400.00001&&y+h<=800.00001);assert.ok(Math.abs(w/h-170/99)<1e-9);
 });
+test('memory backup validates schema, exact month count, bounded base64 and metadata',()=>{
+ const p={format:'CalendarCardMemory',version:1,year:2028,title:'Memory',theme:'linen',months:Array.from({length:12},()=>({note:'',photo:null}))};
+ assert.equal(ctx.validMemoryBackup(p),true);
+ for(const bad of [{...p,format:'other'},{...p,version:2},{...p,year:2100},{...p,months:p.months.slice(1)},{...p,title:' '},{...p,theme:'other'}])assert.equal(ctx.validMemoryBackup(bad),false);
+ p.months[0].photo='data:image/jpeg;base64,xx';assert.equal(ctx.validMemoryBackup(p),false);p.months[0].photo='/9j/';assert.equal(ctx.validMemoryBackup(p),true);p.months[0].photo='AAAA'.repeat(700000);assert.equal(ctx.validMemoryBackup(p),false);
+});
+test('memory JPEG header bounds dimensions before image decoding',()=>{
+ const jpeg=Uint8Array.from([255,216,255,192,0,8,8,4,176,3,32,1,255,217]);
+ assert.equal(ctx.memoryJpegDimensions(jpeg).width,800);assert.equal(ctx.memoryJpegDimensions(jpeg).height,1200);
+ assert.equal(ctx.memoryJpegDimensions(jpeg.slice(0,8)),null);assert.equal(ctx.memoryJpegDimensions(Uint8Array.from([255,216,255,218])),null);
+});

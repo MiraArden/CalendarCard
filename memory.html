@@ -15,6 +15,9 @@
 <label for="memory-note">本月记忆（可选）</label><input id="memory-note" maxlength="22" placeholder="记录一个值得记住的瞬间">
 <p class="wall-help">照片会在本机缩小后保存，不上传；每个年份可分别编辑。</p>
 <button id="memory-export" type="button" class="primary">导出 PNG · 2400 × 3200</button>
+<div class="actions"><button id="memory-save" type="button">保存记忆 JSON</button><button id="memory-open" type="button">导入记忆 JSON</button></div>
+<input type="file" id="memory-file" accept=".json,application/json" hidden>
+<p class="wall-help">备份含照片及文字，未加密；导入同一年份前会确认覆盖。</p>
 <p id="memory-status" role="status"></p><p id="offline-status" role="status"></p>
 </section>
 <section class="preview" aria-label="年度记忆海报预览"><div class="card-shell memory-frame"><canvas id="memory-canvas" role="img" aria-label="年度记忆海报"></canvas><div id="memory-grid" aria-label="选择月份编辑"></div></div><p class="preview-note" id="memory-caption"></p><p class="preview-note">点击月份编辑代表照片及文字，选中边框不会导出。</p></section>

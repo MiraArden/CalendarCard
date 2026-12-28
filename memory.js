@@ -3,6 +3,33 @@ const MEM_DB='calendarcard-annual-memory-v1',MEM_STORE='posters',MEM_YEAR='calen
 const MEM_THEMES={linen:{bg:'#faf6ed',ink:'#45372c',muted:'#786b5b',tile:'#ebe1d2',accent:'#9c7952'},green:{bg:'#f1f3eb',ink:'#283d30',muted:'#566d59',tile:'#dce5d7',accent:'#69836a'},blue:{bg:'#eef4f8',ink:'#2c445c',muted:'#536e83',tile:'#dce7ef',accent:'#6b8da6'}};
 function blankMemory(year){return {version:1,year,title:year+' 年的记忆',theme:'linen',months:Array.from({length:12},()=>({note:'',blob:null}))};}
 function validMemory(p){return p?.version===1&&Number.isInteger(p.year)&&p.year>=2000&&p.year<=2099&&typeof p.title==='string'&&p.title.trim().length>0&&p.title.length<=28&&Object.hasOwn(MEM_THEMES,p.theme)&&Array.isArray(p.months)&&p.months.length===12&&p.months.every(m=>m&&typeof m.note==='string'&&m.note.length<=22&&(m.blob===null||(m.blob instanceof Blob&&m.blob.type==='image/jpeg'&&m.blob.size<=2*1024*1024)));}
+const MEM_BACKUP_LIMIT=34*1024*1024;
+function validMemoryBackup(p){
+ return p?.format==='CalendarCardMemory'&&p.version===1&&Number.isInteger(p.year)&&p.year>=2000&&p.year<=2099&&typeof p.title==='string'&&p.title.trim().length>0&&p.title.length<=28&&Object.hasOwn(MEM_THEMES,p.theme)&&Array.isArray(p.months)&&p.months.length===12&&p.months.every(m=>m&&typeof m.note==='string'&&m.note.length<=22&&(m.photo===null||(typeof m.photo==='string'&&m.photo.length>0&&m.photo.length<=Math.ceil(2*1024*1024/3)*4&&m.photo.length%4===0&&/^[A-Za-z0-9+/]+={0,2}$/.test(m.photo))));
+}
+function encodeMemoryBlob(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});}
+async function memoryBackup(p){if(!validMemory(p))throw Error('作品数据不完整');return {format:'CalendarCardMemory',version:1,year:p.year,title:p.title,theme:p.theme,months:await Promise.all(p.months.map(async m=>({note:m.note,photo:m.blob?await encodeMemoryBlob(m.blob):null})))};}
+// Bound dimensions before decoding imported JPEG bytes, not only afterwards.
+function memoryJpegDimensions(bytes){
+ if(bytes.length<4||bytes[0]!==255||bytes[1]!==216)return null;
+ let i=2;while(i<bytes.length){if(bytes[i++]!==255)return null;while(bytes[i]===255)i++;const marker=bytes[i++];if(marker===0||marker===218||marker===217||i+2>bytes.length)return null;
+  if(marker===1||(marker>=208&&marker<=215))continue;
+  const length=bytes[i]*256+bytes[i+1];if(length<2||i+length>bytes.length)return null;
+  if([192,193,194,195,197,198,199,201,202,203,205,206,207].includes(marker)){if(length<8)return null;const height=bytes[i+3]*256+bytes[i+4],width=bytes[i+5]*256+bytes[i+6];return width&&height?{width,height}:null;}
+  i+=length;
+ }return null;
+}
+async function parseMemoryBackup(file){
+ if(file.size>MEM_BACKUP_LIMIT)throw Error('备份超过 34 MiB');
+ const source=JSON.parse(await file.text());if(!validMemoryBackup(source))throw Error('备份格式或字段无效');
+ const p=blankMemory(source.year);p.title=source.title;p.theme=source.theme;const images=Array(12).fill(null);
+ try{for(let i=0;i<12;i++){const m=source.months[i];p.months[i].note=m.note;if(m.photo===null)continue;
+  const raw=atob(m.photo);if(raw.length>2*1024*1024||raw.length<4||raw.charCodeAt(0)!==255||raw.charCodeAt(1)!==216||raw.charCodeAt(2)!==255)throw Error('第 '+(i+1)+' 月照片不是有效 JPEG');
+  const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0)),dimensions=memoryJpegDimensions(bytes);if(!dimensions||dimensions.width>1200||dimensions.height>1200)throw Error('第 '+(i+1)+' 月照片尺寸无效');const blob=new Blob([bytes],{type:'image/jpeg'});
+  const image=await createImageBitmap(blob);images[i]=image;if(image.width>1200||image.height>1200)throw Error('第 '+(i+1)+' 月照片超过备份尺寸');
+  p.months[i].blob=blob;
+ }return {p,images};}catch(err){images.forEach(b=>b?.close());throw err;}
+}
 function memoryTile(i){return {x:32+(i%3)*183,y:152+Math.floor(i/3)*149,w:170,h:135};}
 function memoryCrop(iw,ih,w,h){const scale=Math.max(w/iw,h/ih),sw=w/scale,sh=h/scale;return [(iw-sw)/2,(ih-sh)/2,sw,sh];}
 function memoryText(ctx,s,x,y,w,size,weight='500'){ctx.font=weight+' '+size+'px system-ui,sans-serif';ctx.fillText(s,x,y,w);}
@@ -27,18 +54,18 @@ async function reducedMemoryPhoto(file){
 }
 async function setupMemory(){
  const $=id=>document.getElementById(id),status=s=>$('memory-status').textContent=s;let db=null,p=null,photos=Array(12).fill(null),month=0,busy=false,readOnly=false,saveFailed=false,saveChain=Promise.resolve();
- const ids=['memory-year','memory-title','memory-theme','memory-month','memory-photo','memory-remove','memory-note','memory-export'];
+ const ids=['memory-year','memory-title','memory-theme','memory-month','memory-photo','memory-remove','memory-note','memory-export','memory-save','memory-open'];
  function lock(v){busy=v;ids.forEach(id=>$(id).disabled=v);if(!v){$('memory-remove').disabled=!p?.months[month].blob;}}
  const grid=$('memory-grid');for(let i=0;i<12;i++){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',(i+1)+' 月');b.onclick=()=>{if(!busy){month=i;fields();}};grid.append(b);$('memory-month').add(new Option(i+1+' 月',i));}
  function paint(){renderMemory($('memory-canvas'),p,photos,1200);$('memory-canvas').setAttribute('aria-label',p.year+' 年年度记忆海报');$('memory-caption').textContent=p.year+' 年 · '+p.months.filter(m=>m.blob).length+' / 12 张照片';[...grid.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===month)));}
  function fields(){$('memory-year').value=p.year;$('memory-title').value=p.title;$('memory-theme').value=p.theme;$('memory-month').value=month;$('memory-note').value=p.months[month].note;$('memory-photo-state').textContent=p.months[month].blob?'本月照片已添加':'本月暂未添加照片';$('memory-remove').disabled=busy||!p.months[month].blob;paint();}
- function save(){if(!db||readOnly){saveFailed=true;status('当前草稿仅在内存，刷新可能丢失；请导出 PNG。');return saveChain;}const snap={...p,months:p.months.map(m=>({...m}))};status('正在保存…');saveChain=saveChain.catch(()=>{}).then(()=>memoryWrite(db,snap)).then(()=>{saveFailed=false;status('本机已保存');},()=>{saveFailed=true;status('本机保存失败，请导出 PNG。');});return saveChain;}
+ function save(){if(!db||readOnly){saveFailed=true;status('当前草稿仅在内存，刷新可能丢失；请保存 JSON 或导出 PNG。');return saveChain;}const snap={...p,months:p.months.map(m=>({...m}))};status('正在保存…');saveChain=saveChain.catch(()=>{}).then(()=>memoryWrite(db,snap)).then(()=>{saveFailed=false;status('本机已保存');},()=>{saveFailed=true;status('本机保存失败，请保存 JSON 或导出 PNG。');});return saveChain;}
  async function load(year){
    lock(true);try{await saveChain;if(p&&saveFailed&&!confirm('当前年度尚未成功保存，切换会丢失本次未保存修改。继续？')){fields();return;}let old=db?await memoryRead(db,year):null;readOnly=!!old&&!validMemory(old);const next=readOnly||!old?blankMemory(year):old;
    const nextPhotos=await Promise.all(next.months.map(async m=>m.blob?await createImageBitmap(m.blob).catch(()=>null):null));
    if(next.months.some((m,i)=>m.blob&&!nextPhotos[i])){readOnly=true;status('部分旧照片无法读取，旧数据不覆盖。');}
    photos.forEach(b=>b?.close());photos=nextPhotos;p=next;month=0;saveFailed=false;fields();
-   if(!readOnly&&db){try{localStorage.setItem(MEM_YEAR,String(year));}catch{}status(old?'已读取本机年度海报':'新年度海报');}else if(!db)status('本机存储不可用，请导出 PNG。');else status('旧数据无法完整读取，不覆盖原稿。');
+   if(!readOnly&&db){try{localStorage.setItem(MEM_YEAR,String(year));}catch{}status(old?'已读取本机年度海报':'新年度海报');}else if(!db)status('本机存储不可用，请保存 JSON 或导出 PNG。');else status('旧数据无法完整读取，不覆盖原稿。');
    }catch(err){status('读取失败：'+err.message);if(p)fields();}finally{lock(false);}
  }
  lock(true);try{db=await memoryDB();}catch{}let year=new Date().getFullYear();try{const saved=Number(localStorage.getItem(MEM_YEAR));if(Number.isInteger(saved)&&saved>=2000&&saved<=2099)year=saved;}catch{}await load(year);if(!p){p=blankMemory(year);readOnly=true;fields();}
@@ -49,6 +76,17 @@ async function setupMemory(){
  $('memory-note').oninput=()=>{p.months[month].note=$('memory-note').value;paint();save();};
  $('memory-photo').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||busy)return;const i=month;lock(true);status('正在解码与缩小照片…');try{const blob=await reducedMemoryPhoto(file),bitmap=await createImageBitmap(blob);photos[i]?.close();photos[i]=bitmap;p.months[i].blob=blob;fields();await save();}catch(err){status('图片无法加载：'+err.message);}finally{lock(false);}};
  $('memory-remove').onclick=()=>{if(!p.months[month].blob||!confirm('移除本月照片？保留本月记忆文字。'))return;photos[month]?.close();photos[month]=null;p.months[month].blob=null;fields();save();};
+ $('memory-save').onclick=async()=>{if(busy)return;lock(true);try{status('正在生成备份…');const data=await memoryBackup(p),blob=new Blob([JSON.stringify(data)],{type:'application/json'});if(blob.size>MEM_BACKUP_LIMIT)throw Error('备份超过 34 MiB');const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='CalendarCard-memory-'+p.year+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('备份已生成');}catch(err){status('备份失败：'+err.message);}finally{lock(false);}};
+ $('memory-open').onclick=()=>$('memory-file').click();
+ $('memory-file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||busy)return;lock(true);let imported=null;
+  try{await saveChain;if(!db)throw Error('本机存储不可用，未导入');status('正在验证备份…');imported=await parseMemoryBackup(file);
+   const existing=await memoryRead(db,imported.p.year);
+   if((existing||p.year===imported.p.year)&&!confirm('导入将替换 '+imported.p.year+' 年的年度海报。继续？')){status('已取消导入，原稿保留');return;}
+   if(saveFailed&&p.year!==imported.p.year&&!confirm('当前年度有未保存修改，切换会丢失这些修改。继续？')){status('已取消导入，原稿保留');return;}
+   // Commit the complete validated record before replacing the current page.
+   await memoryWrite(db,imported.p);photos.forEach(b=>b?.close());p=imported.p;photos=imported.images;imported=null;month=0;readOnly=false;saveFailed=false;try{localStorage.setItem(MEM_YEAR,String(p.year));}catch{}fields();status('本机已保存');
+  }catch(err){status('导入失败，原稿保留：'+err.message);}finally{imported?.images.forEach(b=>b?.close());lock(false);}
+ };
  $('memory-export').onclick=()=>{const c=document.createElement('canvas'),year=p.year;try{renderMemory(c,p,photos,2400);c.toBlob(blob=>{if(blob){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='CalendarCard-memory-'+year+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}else status('PNG 生成失败');c.width=0;c.height=0;},'image/png');}catch{status('PNG 生成失败');}};
 }
 if(typeof document!=='undefined')setupMemory();

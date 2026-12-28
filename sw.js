@@ -1,7 +1,7 @@
 'use strict';
 // Version must be bumped whenever the static shell changes. Never cache photos, downloads,
 // analytics, remote fonts or arbitrary requests. Activate updates only after old tabs close.
-const SHELL_VERSION='v3.0.0-alpha.3';
+const SHELL_VERSION='v3.0.0-alpha.4';
 const SCOPE=new URL(self.registration.scope);
 const PREFIX='calendarcard-shell:'+SCOPE.pathname+':';
 const CACHE=PREFIX+SHELL_VERSION;
