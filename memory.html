@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#c9a96e"><title>年度记忆 · CalendarCard</title><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="time.css"></head>
+<body class="memory-page">
+<header><a href="./" class="brand">CalendarCard</a><nav class="creative-nav" aria-label="创作导航"><a href="create.html" class="workbench-link">创作工作台</a><a href="./">日历编辑器</a><a href="wallpaper.html">手机壁纸</a><a href="memory.html" aria-current="page">年度记忆</a><a href="time.html">100 天挑战</a><a href="habits.html">月度习惯</a><a href="capsule.html">时间胶囊</a></nav></header>
+<main>
+<section class="settings" aria-labelledby="title"><h1 id="title">年度记忆</h1>
+<label for="memory-year">年份</label><input id="memory-year" type="number" min="2000" max="2099" step="1">
+<label for="memory-title">海报标题</label><input id="memory-title" maxlength="28">
+<label for="memory-theme">海报风格</label><select id="memory-theme"><option value="linen">亚麻相册</option><option value="green">森林手记</option><option value="blue">海蓝收藏</option></select>
+<label for="memory-month">编辑月份</label><select id="memory-month"></select>
+<label for="memory-photo">本月照片</label><input id="memory-photo" type="file" accept="image/jpeg,image/png,image/webp">
+<p class="wall-help" id="memory-photo-state">本月暂未添加照片</p>
+<button id="memory-remove" type="button">移除本月照片</button>
+<label for="memory-note">本月记忆（可选）</label><input id="memory-note" maxlength="22" placeholder="记录一个值得记住的瞬间">
+<p class="wall-help">照片会在本机缩小后保存，不上传；每个年份可分别编辑。</p>
+<button id="memory-export" type="button" class="primary">导出 PNG · 2400 × 3200</button>
+<div class="actions"><button id="memory-save" type="button">保存记忆 JSON</button><button id="memory-open" type="button">导入记忆 JSON</button></div>
+<input type="file" id="memory-file" accept=".json,application/json" hidden>
+<p class="wall-help">备份含照片及文字，未加密；导入同一年份前会确认覆盖。</p>
+<p id="memory-status" role="status"></p><p id="offline-status" role="status"></p>
+</section>
+<section class="preview" aria-label="年度记忆海报预览"><div class="card-shell memory-frame"><canvas id="memory-canvas" role="img" aria-label="年度记忆海报"></canvas><div id="memory-grid" aria-label="选择月份编辑"></div></div><p class="preview-note" id="memory-caption"></p><p class="preview-note">点击月份编辑代表照片及文字，选中边框不会导出。</p></section>
+</main><script src="memory.js"></script><script src="creative.js"></script><script src="pwa.js"></script></body></html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#c9a96e"><title>手机日历壁纸 · CalendarCard</title><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="time.css"></head>
+<body class="wallpaper-page">
+<header><a href="./" class="brand">CalendarCard</a><nav class="creative-nav" aria-label="创作导航"><a href="create.html" class="workbench-link">创作工作台</a><a href="./">日历编辑器</a><a href="wallpaper.html" aria-current="page">手机壁纸</a><a href="memory.html">年度记忆</a><a href="time.html">100 天挑战</a><a href="habits.html">月度习惯</a><a href="capsule.html">时间胶囊</a></nav></header>
+<main>
+<section class="settings" aria-labelledby="title"><h1 id="title">手机日历壁纸</h1>
+<label for="wall-size">屏幕尺寸</label><select id="wall-size"><option value="classic">1080 × 1920 · 9:16</option><option value="modern">1170 × 2532 · 长屏</option><option value="tall">1440 × 3200 · 20:9</option></select>
+<div class="wall-fields"><div><label for="wall-year">年份</label><input id="wall-year" type="number" min="2000" max="2099" step="1"></div><div><label for="wall-month">月份</label><select id="wall-month"></select></div></div>
+<label for="wall-theme">背景风格</label><select id="wall-theme"><option value="dawn">晨雾玫瑰</option><option value="forest">森林晨光</option><option value="ocean">远海蓝调</option><option value="night">深夜星空</option></select>
+<label for="wall-photo">自定义背景照片</label><input type="file" id="wall-photo" accept="image/jpeg,image/png,image/webp">
+<p class="wall-help">照片仅在当前页面使用，不上传；刷新后需重新选择。</p>
+<div class="wall-adjust" id="wall-adjust" hidden><label for="wall-zoom">照片缩放</label><input id="wall-zoom" type="range" min="100" max="250" step="1"><label for="wall-x">水平位置</label><input id="wall-x" type="range" min="0" max="100"><label for="wall-y">垂直位置</label><input id="wall-y" type="range" min="0" max="100"><button id="wall-remove" type="button">移除照片</button></div>
+<label for="wall-panel">日历面板</label><select id="wall-panel"><option value="light">米白</option><option value="dark">深色</option></select>
+<label for="wall-week">每周起始日</label><select id="wall-week"><option value="1">星期一</option><option value="0">星期日</option></select>
+<label for="wall-note">一句话（可选）</label><input id="wall-note" maxlength="36" placeholder="留给这个月的一句话">
+<label class="wall-check"><input id="wall-guide" type="checkbox" checked> 显示锁屏时钟参考区（不导出）</label>
+<button id="wall-export" class="primary" type="button">导出壁纸 PNG</button><p id="wall-status" role="status"></p><p id="offline-status" role="status"></p>
+</section>
+<section class="preview" aria-label="壁纸预览"><div class="wall-frame"><canvas id="wall-canvas" role="img" aria-label="本月日历壁纸预览"></canvas><div id="wall-guide-box" aria-hidden="true">锁屏时钟参考区</div></div><p class="preview-note" id="wall-caption"></p><p class="preview-note">锁屏参考区仅为设计辅助；实际手机的时钟、通知和裁剪方式请以设备设置为准。</p></section>
+</main><script src="wallpaper.js"></script><script src="creative.js"></script><script src="pwa.js"></script></body></html>

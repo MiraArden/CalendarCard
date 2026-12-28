@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#c9a96e"><title>100 天挑战卡 · CalendarCard</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="time.css"></head>
+<body>
+<header><a href="./" class="brand">CalendarCard</a><nav class="creative-nav" aria-label="创作导航"><a href="create.html" class="workbench-link">创作工作台</a><a href="./">日历编辑器</a><a href="wallpaper.html">手机壁纸</a><a href="memory.html">年度记忆</a><a href="time.html" aria-current="page">100 天挑战</a><a href="habits.html">月度习惯</a><a href="capsule.html">时间胶囊</a></nav></header>
+<main><section class="settings" aria-labelledby="title"><h1 id="title">100 天挑战卡</h1><p class="intro">为一段值得坚持的时间，留下可以看见的记录。</p>
+<label for="challenge-title">挑战名称</label><input id="challenge-title" maxlength="28" autocomplete="off">
+<label for="challenge-goal">每日行动</label><input id="challenge-goal" maxlength="56" autocomplete="off">
+<label for="challenge-start">开始日期</label><input id="challenge-start" type="date" min="2000-01-01" max="2099-09-23">
+<label for="challenge-theme">卡片风格</label><select id="challenge-theme"><option value="linen">亚麻米白</option><option value="forest">森林日记</option><option value="blue">海盐蓝调</option></select>
+<div class="progress"><div class="progress-row"><strong id="challenge-count">0 / 100</strong><span id="challenge-end"></span></div><progress id="challenge-progress" max="100" value="0" aria-label="挑战完成进度"></progress></div>
+<button type="button" id="challenge-export" class="primary">导出 PNG · 1800 × 2400</button>
+<div class="actions"><button type="button" id="challenge-save">保存挑战 JSON</button><button type="button" id="challenge-open">导入 JSON</button></div><input type="file" id="challenge-file" accept=".json,application/json" hidden>
+<button id="challenge-reset" class="subtle" type="button">清除全部打卡</button><p id="challenge-status" role="status"></p><p id="offline-status" role="status"></p>
+</section>
+<section class="preview" aria-label="挑战卡成品预览"><div class="card-shell"><canvas id="challenge-card" width="1200" height="1600" aria-hidden="true"></canvas><div id="challenge-grid" aria-label="每日打卡"></div></div><div class="challenge-day-control" aria-label="单日打卡">
+ <label for="challenge-day-select">选择打卡日期</label>
+ <div class="challenge-day-nav"><button id="challenge-day-prev" type="button" aria-label="上一天">←</button><select id="challenge-day-select"></select><button id="challenge-day-next" type="button" aria-label="下一天">→</button></div>
+ <button id="challenge-day-toggle" class="primary" type="button" aria-pressed="false">完成打卡</button>
+ <p id="challenge-day-state" class="wall-help" role="status"></p>
+ </div><p class="preview-note">也可直接点击海报上的日期。导出为高像素 PNG；打印时可手动设置 6 × 8 英寸。</p></section></main>
+<script src="time.js"></script><script src="creative.js"></script><script src="pwa.js"></script>
+</body></html>
