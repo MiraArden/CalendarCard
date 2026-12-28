@@ -11,7 +11,8 @@
 | V3.0 Alpha.3 | Annual memory posters, per-year local photo storage and PNG | Implemented |
 | V3.0 Alpha.4 | Portable per-year memory JSON backup with validated transactional import | Implemented |
 | V3.0 Alpha.5 | Multi-habit tracker with monthly isolation, stats and PNG/JSON | Implemented |
-| V3.0 Alpha.6 | Private time capsule | Planned |
-| V3.0 | Personal time creation: capsule mode, unified workspace and release QA | In progress, split into testable increments |
+| V3.0 Alpha.6 | Password-encrypted local time capsule, verified ciphertext import | Implemented |
+| V3.0 Beta | Unified creation workspace, UX and cross-module QA | Planned |
+| V3.0 | Personal time creation: unified workspace and release QA | In progress, split into testable increments |
 
 Keep the product local-first and useful without accounts. Avoid feature scope expansion for its own sake. Release-ready means actual tests, clear limitations, updated docs, verified PR and deployment; production merge requires owner approval.

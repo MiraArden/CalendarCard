@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#c9a96e"><title>时间胶囊 · CalendarCard</title><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="time.css"></head>
+<body class="capsule-page"><header><a class="brand" href="./">CalendarCard</a><nav class="creative-nav"><a href="habits.html">月度习惯</a><a href="time.html">100 天挑战</a><a href="memory.html">年度记忆</a><a href="wallpaper.html">手机壁纸</a><a href="./">日历编辑器</a></nav></header>
+<main><section class="settings" aria-labelledby="title"><h1 id="title">时间胶囊</h1><p class="intro">写给未来自己的信，在约定的日期重读。</p>
+<div id="capsule-compose"><label for="capsule-date">约定开启日期</label><input id="capsule-date" type="date" min="2000-01-01" max="2099-12-31">
+<label for="capsule-title">信件标题</label><input id="capsule-title" maxlength="60" autocomplete="off">
+<label for="capsule-message">想对未来的自己说什么？</label><textarea id="capsule-message" rows="7" maxlength="4000" placeholder="亲爱的未来的我……"></textarea>
+<label for="capsule-password">加密口令（至少 12 字符）</label><input id="capsule-password" type="password" minlength="12" maxlength="128" autocomplete="new-password">
+<label for="capsule-confirm">确认口令</label><input id="capsule-confirm" type="password" maxlength="128" autocomplete="new-password">
+<p class="wall-help">仅在本机加密；忘记口令无法恢复。封存前文字不会自动保存。</p>
+<button class="primary" id="capsule-seal" type="button">封存胶囊</button><button id="capsule-cancel" type="button" class="subtle" hidden>返回旧胶囊</button></div>
+<div id="capsule-sealed" hidden><p class="wall-help" id="capsule-date-label"></p><label for="capsule-unlock-password">解封口令</label><input id="capsule-unlock-password" type="password" maxlength="128" autocomplete="off">
+<button class="primary" id="capsule-unlock" type="button">读取信件</button><button id="capsule-hide" class="subtle" type="button" hidden>隐藏信件</button>
+<div class="actions"><button id="capsule-save" type="button">保存密文 JSON</button><button id="capsule-new" type="button">创建新胶囊</button></div></div>
+<label for="capsule-import-password">导入备份的原口令</label><input id="capsule-import-password" type="password" maxlength="128" autocomplete="off"><button id="capsule-open" type="button">验证并导入密文 JSON</button><input id="capsule-file" type="file" accept=".json,application/json" hidden>
+<p class="wall-help">开启日期只是自我约定，可提前读取。日期不加密；请保存密文备份并记住口令。</p>
+<p id="capsule-status" role="status"></p><p id="offline-status" role="status"></p></section>
+<section class="preview" aria-label="胶囊信件预览"><article class="capsule-letter" id="capsule-letter"><p class="capsule-kicker">A LETTER TO MY FUTURE SELF</p><p id="capsule-preview-date" class="capsule-date">—</p><h2 id="capsule-preview-title">致未来的我</h2><p id="capsule-preview-message">在这里留下今天的愿望、想法和记忆。</p><p class="capsule-sign">CalendarCard</p></article><p class="preview-note">不上传信件；密文备份不包含口令。</p></section></main><script src="capsule.js"></script><script src="pwa.js"></script></body></html>

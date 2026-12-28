@@ -258,3 +258,19 @@ test('monthly habits validate month length, leap years, bounds, and independent 
 test('habit count and longest streak handle gaps and trailing completion',()=>{
  const h={name:'read',done:[true,true,false,true,true,true,false,true]};assert.equal(ctx.habitStats(h).count,6);assert.equal(ctx.habitStats(h).longest,3);
 });
+
+Object.assign(ctx,{crypto:require('node:crypto').webcrypto,TextEncoder,TextDecoder,atob,btoa});
+vm.runInContext(fs.readFileSync(path.join(root,'capsule.js'),'utf8'),ctx);
+test('capsule date validation and encrypted roundtrip, random salt/IV, wrong password and tamper rejection',async()=>{
+ const letter={title:'Future',message:'一封信'},password='long unique password';
+ assert.equal(ctx.capsuleDate('2028-02-29'),true);assert.equal(ctx.capsuleDate('2027-02-29'),false);
+ const a=await ctx.sealCapsule(letter,'2028-02-29',password),b=await ctx.sealCapsule(letter,'2028-02-29',password);
+ assert.equal(ctx.validCapsule(a),true);assert.notEqual(a.salt,b.salt);assert.notEqual(a.iv,b.iv);assert.ok(!JSON.stringify(a).includes('一封信'));const opened=await ctx.openCapsule(a,password);assert.equal(opened.message,letter.message);
+ await assert.rejects(ctx.openCapsule(a,'wrong password'));await assert.rejects(ctx.openCapsule({...a,openDate:'2028-03-01'},password));assert.equal(ctx.validCapsule({...a,rounds:1}),false);
+ await assert.rejects(ctx.sealCapsule(letter,'2028-02-29','short'));
+});
+test('capsule handles maximum escaped message and rejects altered ciphertext',async()=>{
+ const password='long unique password',message='X'+String.fromCharCode(1).repeat(3999),p=await ctx.sealCapsule({title:'X',message},'2028-02-29',password);
+ assert.equal(ctx.validCapsule(p),true);assert.equal((await ctx.openCapsule(p,password)).message,message);
+ const ciphertext=(p.ciphertext[0]==='A'?'B':'A')+p.ciphertext.slice(1);await assert.rejects(ctx.openCapsule({...p,ciphertext},password));
+});

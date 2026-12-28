@@ -2,12 +2,13 @@
 
 将照片、颜色和日历组合成可以打印、收藏与分享的个性化作品。CalendarCard 是无需注册或构建的轻量级纯前端编辑器，保留米白与香槟金的视觉风格。
 
-[正式站点](https://calendarcard.vercel.app/) · [V3.0 Alpha 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-alpha.5.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
+[正式站点](https://calendarcard.vercel.app/) · [V3.0 Alpha 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-alpha.6.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
 
-> 当前开发版本：**V3.0 Alpha.5**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
+> 当前开发版本：**V3.0 Alpha.6**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
 
 ## 核心功能
 
+- **时间胶囊（V3.0 Alpha.6）**：写给未来的信、约定开启日期、浏览器本机口令加密、密文 JSON 备份与验证恢复。
 - **月度习惯（V3.0 Alpha.5）**：每月独立 1–5 项习惯，公历打卡、单项/总完成次数、最长连续天数、三套风格、PNG 和 JSON。
 - **年度记忆海报（V3.0 Alpha.3）**：按年份独立保存 12 个月代表照片与文字，三套风格、点击月份编辑、2400×3200 PNG，Alpha.4 新增可编辑 JSON 备份。
 - **手机日历壁纸（V3.0 Alpha.2）**：三种精确像素尺寸、四套渐变、照片裁剪、年月及周起始日、锁屏时钟参考区和本地 PNG 导出。
@@ -46,7 +47,7 @@ python -m http.server 8000
 
 ### 100 天挑战卡（V3.0 Alpha.1）
 
-从编辑器顶部「100 天挑战」进入独立页面。填写挑战名称、每日行动、开始日期，选择亚麻米白、森林日记或海盐蓝调风格；100 天日期按公历顺延，支持跨月、跨年和闰日。点击任意方格或键盘聚焦后按空格打卡／取消，完成数与进度条即时更新。当前挑战保存在独立本机 localStorage 键，不影响日历作品库。改变开始日期会经确认重新锚定日期、保留打卡序号；清除打卡与导入覆盖均需确认。可下载 1800×2400 PNG 或 JSON（32 KiB 上限），PNG 未写入精确 DPI 元数据，打印时手动设置 6×8 英寸。挑战文件包含自定义名称、行动及打卡日期，未加密。后续将逐步加入时间胶囊；Alpha 尚非完整 V3.0。
+从编辑器顶部「100 天挑战」进入独立页面。填写挑战名称、每日行动、开始日期，选择亚麻米白、森林日记或海盐蓝调风格；100 天日期按公历顺延，支持跨月、跨年和闰日。点击任意方格或键盘聚焦后按空格打卡／取消，完成数与进度条即时更新。当前挑战保存在独立本机 localStorage 键，不影响日历作品库。改变开始日期会经确认重新锚定日期、保留打卡序号；清除打卡与导入覆盖均需确认。可下载 1800×2400 PNG 或 JSON（32 KiB 上限），PNG 未写入精确 DPI 元数据，打印时手动设置 6×8 英寸。挑战文件包含自定义名称、行动及打卡日期，未加密。Alpha 尚非完整 V3.0，仍待创作导航与发布验收。
 
 ### 手机日历壁纸（V3.0 Alpha.2）
 
@@ -64,9 +65,15 @@ python -m http.server 8000
 
 每个月的记录独立保存在本机 localStorage；不自动复制上一月习惯，不影响 100 天挑战卡，也不跨设备同步。删除习惯需确认，至少保留一项；重命名不会清空打卡。导出 1800×2400 PNG（无精确 DPI 元数据）或当前月 JSON（≤16 KiB）；导入验证月份、天数、主题、习惯及布尔状态，覆盖已有月份前确认，写入成功后才替换当前记录。JSON 未加密，请妥善保管；可断网编辑、导出。浏览器清理数据后需从备份恢复。
 
+### 时间胶囊（V3.0 Alpha.6）
+
+从时间创作导航「时间胶囊」进入，填写约定开启日期（2000–2099）、标题（≤60 字符）、信件（≤4000 字符），设置并确认 12–128 字符口令。使用 HTTPS 或 localhost 的 Web Crypto API 封存；标题与信件通过 AES-GCM 256 位加密，以 PBKDF2（SHA-256、310000 次迭代）从口令导出密钥，随机 16 字节盐及 12 字节 IV。约定日期等格式元数据明文保留并作为认证附加数据；修改日期或密文将导致解密失败。页面仅将密文记录存入独立 localStorage 键，不保存口令或明文草稿，不上传信件。打开、导入需原口令；导入验证格式和实际解密之后才覆盖旧记录。每浏览器一个封存胶囊，先下载密文 JSON（≤48 KiB）再创建新胶囊；新胶囊成功封存前保留旧记录，可取消返回。忘记口令无法恢复，浏览器清理站点数据后需要密文备份。
+
+**开启日期只是仪式性约定**，不是技术时间锁；可以经确认提前读取，不依赖在线时间、通知服务或账户。信件解封或编辑时以明文显示，无法防护恶意浏览器扩展、受损设备、恶意站点脚本、截图或弱口令猜测；未接受独立安全审计，不适合作为密码或高度敏感秘密保管工具。隐藏或刷新后需要重新输入口令；JS 内存无法保证安全擦除。首次缓存后支持离线加解密。暂无多胶囊库、照片、分享或明文 PNG 导出。
+
 ### 离线使用与版本更新（V2.4）
 
-在 HTTPS 或 localhost 首次联网访问，等待作品区显示「离线缓存已就绪」。此后同一浏览器可断网刷新或打开站点，使用本地草稿、样式模板及导出；外部字体不可用时使用系统回退。支持安装清单和原创应用图标，能否出现安装入口由浏览器决定。新版本缓存完毕时提示先保存作品，再关闭本站所有页面并重新打开；不会自动刷新或清理个人作品。Service Worker 仅缓存 20 项同源应用静态资源（含挑战卡、壁纸、年度记忆与月度习惯页），不缓存照片、用户下载、外部字体或 Analytics。浏览器清理站点数据、无痕配额、缓存驱逐后需要重新联网。更新应用静态资源时必须递增 sw.js 的 SHELL_VERSION。
+在 HTTPS 或 localhost 首次联网访问，等待作品区显示「离线缓存已就绪」。此后同一浏览器可断网刷新或打开站点，使用本地草稿、样式模板及导出；外部字体不可用时使用系统回退。支持安装清单和原创应用图标，能否出现安装入口由浏览器决定。新版本缓存完毕时提示先保存作品，再关闭本站所有页面并重新打开；不会自动刷新或清理个人作品。Service Worker 仅缓存 22 项同源应用静态资源（含挑战卡、壁纸、年度记忆、月度习惯和时间胶囊页），不缓存照片、用户下载、外部字体或 Analytics。浏览器清理站点数据、无痕配额、缓存驱逐后需要重新联网。更新应用静态资源时必须递增 sw.js 的 SHELL_VERSION。
 
 ### 草稿与编辑历史
 
@@ -136,6 +143,7 @@ CalendarCard/
 ├── wallpaper.html / wallpaper.js # 手机日历壁纸编辑与导出
 ├── memory.html / memory.js # 年度记忆海报与本机草稿
 ├── habits.html / habits.js # 月度多习惯打卡与导出
+├── capsule.html / capsule.js # 本机加密时间胶囊
 ├── sw.js / pwa.js             # 版本化离线应用缓存、更新提示
 ├── manifest.webmanifest / icon.svg # 安装清单与应用图标
 ├── vendor/
@@ -178,9 +186,9 @@ npm --prefix tests/browser run install-browser
 npm --prefix tests/browser test
 ```
 
-独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；月度习惯：`node tests/browser/verify-habits.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
+独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；月度习惯：`node tests/browser/verify-habits.cjs`；时间胶囊：`node tests/browser/verify-capsule.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
 
-本轮本地验收：**35 项单元测试、20 次单张 PNG 导出、12 张 ZIP 内 PNG、12 页 PDF、6 页 300 DPI 拼版 PDF、12 张成品预览、作品库交互及挑战卡 PNG/JSON、壁纸 PNG、年度记忆 PNG/JSON、月度习惯 PNG/JSON 与离线回归通过**。背景采样最大 RGB 单通道误差为 2/255，详见 [QA-V3.0-alpha.5.md](docs/QA-V3.0-alpha.5.md)。此结果仅适用于已测试的 Chromium 和用例，并不表示不同浏览器、所有字体或任意照片完全一致。
+本轮本地验收：**37 项单元测试、20 次单张 PNG 导出、12 张 ZIP 内 PNG、12 页 PDF、6 页 300 DPI 拼版 PDF、12 张成品预览、作品库交互及挑战卡 PNG/JSON、壁纸 PNG、年度记忆 PNG/JSON、月度习惯 PNG/JSON、时间胶囊加密/恢复与离线回归通过**。背景采样最大 RGB 单通道误差为 2/255，详见 [QA-V3.0-alpha.6.md](docs/QA-V3.0-alpha.6.md)。此结果仅适用于已测试的 Chromium 和用例，并不表示不同浏览器、所有字体或任意照片完全一致。
 
 ## 第三方依赖、隐私与限制
 
@@ -205,7 +213,8 @@ npm --prefix tests/browser test
 | V3.0 Alpha.2 | 手机日历壁纸（已实现） |
 | V3.0 Alpha.3 | 年度记忆海报（已实现） |
 | V3.0 Alpha.4 | 年度记忆便携 JSON 备份（已实现） |
-| V3.0 Alpha.5 | 月度多习惯追踪（本轮实现） |
-| V3.0 正式版 | 个人时间胶囊、统一创作入口与发布验收（待后续实现） |
+| V3.0 Alpha.5 | 月度多习惯追踪（已实现） |
+| V3.0 Alpha.6 | 本机口令加密时间胶囊（本轮实现） |
+| V3.0 正式版 | 统一创作入口与发布验收（待后续实现） |
 
 每轮变更保留独立提交、测试记录及 [CHANGELOG](docs/CHANGELOG.md)；未完成的浏览器验收不标记为通过。

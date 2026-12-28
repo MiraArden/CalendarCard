@@ -27,4 +27,5 @@
 - [x] Monthly multi-habit tracker (Alpha.5).
 - [ ] Carry habit names into next month without copying completion history; cross-month trends only after usability review.
 - [ ] Stress-test all 12 high-resolution memory photos, storage failures, and real mobile devices.
-- [ ] Evaluate a private time capsule format and explicit export/backup.
+- [x] Local encrypted text capsule and authenticated ciphertext backup/import (Alpha.6).
+- [ ] Unified creative workspace and navigation, cross-browser compatibility, independent security review before sensitive use.
