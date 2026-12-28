@@ -4,8 +4,6 @@ const CREATIVE_TOOLS=Object.freeze([
  {id:'calendar',route:'index.html',href:'./',name:'日历卡片'},
  {id:'wallpaper',route:'wallpaper.html',href:'wallpaper.html',name:'手机日历壁纸'},
  {id:'memory',route:'memory.html',href:'memory.html',name:'年度记忆'},
- {id:'challenge',route:'time.html',href:'time.html',name:'100 天挑战'},
- {id:'habits',route:'habits.html',href:'habits.html',name:'月度习惯'},
  {id:'capsule',route:'capsule.html',href:'capsule.html',name:'时间胶囊'}
 ].map(Object.freeze));
 const CREATIVE_RECENT_KEY='calendarcard-last-editor-v1';

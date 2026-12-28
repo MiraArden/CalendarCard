@@ -34,3 +34,5 @@
 - V3.0 RC.3 remote 3774a8a; RC.4 corrects all 3,652 lunar dates (HKO), adds capsule quota fault injection and 24MP 14.86 MiB high-texture synthetic photo tests. 42/42 units, both release matrices 11/11 and extra photo test passed. Owner conditionally authorized release on 2026-12-28; no merge/tag until all gates pass. Main baseline aeb17955335485b5614d4b0d931faf17ed6ec366. See QA-V3.0-rc.4 and RELEASE-CHECKLIST.
 
 - 2026-12-28: Owner explicitly instructed immediate V3.0.0 release after disclosure of remaining verification gaps. Promote the tested RC.4 runtime unchanged (including static-shell cache ID), retain original main baseline and development branch, keep device and independent security checks open. Track actual merge, tag/release and deployment separately.
+
+- V3.0.0 merged and deployed on main f8fe181d49453b4497bc8cb7be0c7fc90db04c26. GitHub Release/Tag pending interactive login; see PR #2. V3.1 RC.1 on feat/v3.1-focused-creation: owner requested removal of 100-day challenge and monthly habits; four active creators, old URLs backup-only, no writes/deletes to stored records; versioned shell v3.1.0-rc.1. Preserve main, see QA-V3.1-rc.1.
