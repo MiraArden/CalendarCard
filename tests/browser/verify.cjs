@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const http = require('node:http');
-const { chromium } = require('playwright');
+const {engine,launchBrowser,originOutage}=require('./browser-engine.cjs');
 const sharp = require('sharp');
 const root = path.resolve(__dirname, '../..');
 const mime = { '/index.html':'text/html; charset=utf-8', '/studio.js':'application/javascript', '/workspace.js':'application/javascript','/design.js':'application/javascript','/annual.js':'application/javascript','/templates.js':'application/javascript','/pwa.js':'application/javascript','/creative.js':'application/javascript', '/studio.css':'text/css', '/vendor/html2canvas.min.js':'application/javascript' };
@@ -50,8 +50,8 @@ async function compareExport(page,name,dpi=150,dimensions=[900,600]) {
  let browser;
  try {
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  browser=await chromium.launch({headless:true,...(process.env.CALENDAR_CHROMIUM_PATH?{executablePath:process.env.CALENDAR_CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']}:{} )});
-  console.log('Chromium',browser.version());
+  browser=await launchBrowser();
+  console.log(engine,browser.version());
   const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1365,height:900},acceptDownloads:true,deviceScaleFactor:1});
   const errors=[];page.on('pageerror',err=>errors.push(err.message));
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());

@@ -290,3 +290,16 @@ test('habit carry advances valid months and copies only names/title/theme withou
  const next=ctx.carryHabits(source);assert.equal(next.period,'2028-02');assert.equal(next.theme,'forest');assert.equal(next.title,'计划');assert.equal(next.habits[0].done.length,29);assert.equal(next.habits[1].name,'运动');assert.equal(next.habits[0].done.some(Boolean),false);
  next.habits[0].done[2]=true;assert.equal(source.habits[0].done[2],false);assert.equal(source.habits[0].done[0],true);assert.equal(ctx.carryHabits(ctx.blankHabits('2099-12')),null);
 });
+
+test('offline shell contains each local page dependency and no duplicate or non-static paths',()=>{
+ const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');const match=sw.match(/const SHELL=\[([^\]]+)\]/);assert.ok(match);
+ const assets=[...match[1].matchAll(/'([^']+)'/g)].map(m=>m[1]);assert.equal(new Set(assets).size,assets.length);
+ for(const asset of assets){assert.match(asset,/^[a-zA-Z0-9_/-]+\.[a-zA-Z0-9.]+$/);assert.ok(fs.statSync(path.join(root,asset)).isFile());}
+ for(const f of assets.filter(a=>a.endsWith('.html'))){const html=fs.readFileSync(path.join(root,f),'utf8');
+  for(const [,url] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
+   if(url==='./'||url.startsWith('#')||url.startsWith('/')||/^https?:/.test(url)||!/[.](?:html|css|js|svg|webmanifest)$/.test(url))continue;
+   assert.ok(assets.includes(url),f+' missing shell asset '+url);
+  }
+ }
+ assert.ok(!assets.some(a=>/analytics|insights|json|photo|backup/.test(a)));
+});

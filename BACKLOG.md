@@ -16,7 +16,8 @@
 ## V2.4
 - [x] Offline shell/versioned cache, clear update UX.
 - [x] Annual-dialog keyboard focus, coarse-pointer controls and narrow-screen testing.
-- [ ] Actual Safari/Firefox and remote preview validation when available.
+- [x] Firefox full automated browser regression (RC.1).
+- [ ] Actual Safari and authenticated remote preview validation when available.
 
 ## V3.0
 - [ ] Define reusable time-based card types without breaking old calendar projects.
@@ -31,4 +32,8 @@
 - [x] Local encrypted text capsule and authenticated ciphertext backup/import (Alpha.6).
 - [x] Unified creative workspace and navigation with six offline routes (Beta.1).
 - [x] Firefox 146 workbench, habits and time capsule targeted regression (origin unreachable, not full device-offline).
-- [ ] Remaining cross-browser compatibility and release validation; independent security review before sensitive use.
+- [x] Full Chromium and Firefox release matrix and offline shell integrity guard (RC.1).
+- [x] Explicit browser preflight, failure exit status, release checklist.
+- [ ] WebKit Linux runtime dependencies; physical Safari/iOS/Android, PWA install and offline, authenticated remote preview, real fonts.
+- [ ] Independent security review before sensitive use.
+- [ ] Owner approval before production release.

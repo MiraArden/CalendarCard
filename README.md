@@ -2,9 +2,9 @@
 
 将照片、颜色和日历组合成可以打印、收藏与分享的个性化作品。CalendarCard 是无需注册或构建的轻量级纯前端编辑器，保留米白与香槟金的视觉风格。
 
-[正式站点](https://calendarcard.vercel.app/) · [V3.0 Beta 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-beta.2.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
+[正式站点](https://calendarcard.vercel.app/) · [V3.0 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-rc.1.md) · [发布检查](docs/RELEASE-CHECKLIST.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
 
-> 当前开发版本：**V3.0 Beta.2**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
+> 当前开发版本：**V3.0 RC.1**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
 
 ## 核心功能
 
@@ -157,7 +157,7 @@ CalendarCard/
 │   └── html2canvas.LICENSE.txt
 ├── tests/
 │   ├── studio.test.cjs        # 无依赖单元测试
-│   └── browser/               # 可选 Chromium 像素及 PNG 下载回归测试
+│   └── browser/               # 多浏览器像素、下载及功能回归测试
 └── docs/
     ├── CHANGELOG.md
     ├── QA-V1.1.1.md
@@ -189,14 +189,14 @@ node --test tests/studio.test.cjs
 ```sh
 npm --prefix tests/browser ci
 npm --prefix tests/browser run install-browser
-npm --prefix tests/browser test
+npm --prefix tests/browser run test:release
 ```
 
-可选 Firefox 专项：在 `tests/browser` 安装 Playwright Firefox（`npx playwright install firefox`），从项目根目录设置 `CALENDAR_BROWSER=firefox` 运行 `verify-create.cjs`、`verify-habits.cjs`、`verify-capsule.cjs`（均位于 tests/browser）。Firefox 测试通过断开源站 HTTP 连接验证 Service Worker 缓存，不声称验证全设备断网。
+全量发布回归包含 40 项单元测试及九组真实浏览器测试。默认 Chromium；在测试目录运行 `npx playwright install firefox` 或 `npx playwright install webkit` 后，可从仓库根目录运行 `CALENDAR_BROWSER=firefox npm --prefix tests/browser run test:release`（PowerShell 使用 `$env:CALENDAR_BROWSER = "firefox"` 后执行 npm 命令）。WebKit 同理。浏览器启动失败会终止回归，任何套件失败均返回非零状态；不自动切换浏览器。Firefox/WebKit 离线用例通过断开测试源站 HTTP 连接验证缓存，不等同于全设备断网。
 
 独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；月度习惯：`node tests/browser/verify-habits.cjs`；时间胶囊：`node tests/browser/verify-capsule.cjs`；工作台：`node tests/browser/verify-create.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
 
-本轮本地验收：**39 项单元测试、20 次单张 PNG 导出、12 张 ZIP 内 PNG、12 页 PDF、6 页 300 DPI 拼版 PDF、12 张成品预览、作品库交互及挑战卡 PNG/JSON、壁纸 PNG、年度记忆 PNG/JSON、月度习惯 PNG/JSON、时间胶囊加密/恢复、工作台六模块往返及离线回归通过**。背景采样最大 RGB 单通道误差为 2/255，详见 [QA-V3.0-alpha.6.md](docs/QA-V3.0-beta.2.md)。完整主编辑器与专项回归以 Chromium 为基准；另在 Firefox 146 执行工作台、月度习惯、时间胶囊专项（通过关闭测试源站连接模拟不可达；原生自动化断网开关报 NS_ERROR_OFFLINE）。并不表示 Safari/全部浏览器、所有字体或任意照片完全一致。
+本轮本地验收：**40 项单元测试；Chromium 与 Firefox 全量发布回归各 10/10 套件通过**。覆盖主编辑器 PNG/DPI、全年 ZIP/PDF 与打印拼版、模板、离线缓存、工作台及五类独立创作工具。WebKit 因本地系统依赖缺失未启动，不计为通过；远程预览、实际 Safari、真机安装及字体差异仍须人工验收。详见 [RC.1 验收报告](docs/QA-V3.0-rc.1.md) 与 [发布检查清单](docs/RELEASE-CHECKLIST.md)。本轮仅变更测试及文档，应用运行代码和 Service Worker 壳版本仍为 Beta.2。
 
 ## 第三方依赖、隐私与限制
 
@@ -224,7 +224,8 @@ npm --prefix tests/browser test
 | V3.0 Alpha.5 | 月度多习惯追踪（已实现） |
 | V3.0 Alpha.6 | 本机口令加密时间胶囊（已实现） |
 | V3.0 Beta.1 | 统一创作工作台及导航（已实现） |
-| V3.0 Beta.2 | 月度连续使用、Firefox 专项兼容性（本轮实现） |
+| V3.0 Beta.2 | 月度连续使用、Firefox 专项兼容性 |
+| V3.0 RC.1 | 全量多浏览器回归、离线资源覆盖检查与发布门槛（当前候选） |
 | V3.0 正式版 | 兼容性与发布验收（待后续实现） |
 
 每轮变更保留独立提交、测试记录及 [CHANGELOG](docs/CHANGELOG.md)；未完成的浏览器验收不标记为通过。

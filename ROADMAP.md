@@ -14,7 +14,7 @@
 | V3.0 Alpha.6 | Password-encrypted local time capsule, verified ciphertext import | Implemented |
 | V3.0 Beta.1 | Unified creation workspace, stable routes, recent editor and offline navigation | Implemented |
 | V3.0 Beta.2 | Carry monthly habits, safe month navigation, targeted Firefox compatibility | Implemented |
-| V3.0 RC | Release checklist, remaining compatibility and robustness checks | Planned |
+| V3.0 RC.1 | One-command full regression, offline shell integrity, release checklist | Implemented; Chromium/Firefox verified; WebKit and real-device QA pending |
 | V3.0 | Personal time creation: release QA and compatibility | In progress, split into testable increments |
 
 Keep the product local-first and useful without accounts. Avoid feature scope expansion for its own sake. Release-ready means actual tests, clear limitations, updated docs, verified PR and deployment; production merge requires owner approval.
