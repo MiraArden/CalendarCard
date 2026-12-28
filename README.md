@@ -4,7 +4,7 @@
 
 [正式站点](https://calendarcard.vercel.app/) · [V3.0 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-rc.4.md) · [发布检查](docs/RELEASE-CHECKLIST.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
 
-> 当前开发版本：**V3.0 RC.4**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
+> 当前开发版本：**V3.0.0**（2026-12-28，所有者批准 RC.4 原样正式发布）。线上状态以 main 合并、Vercel 生产部署和正式站点验收为准。真机及独立安全审查仍在待办，详见发布清单。
 
 ## 核心功能
 
@@ -52,7 +52,7 @@ python -m http.server 8000
 
 ### 100 天挑战卡（V3.0 Alpha.1）
 
-从主编辑器侧栏或工作台「100 天挑战」进入独立页面。填写挑战名称、每日行动、开始日期，选择亚麻米白、森林日记或海盐蓝调风格；100 天日期按公历顺延，支持跨月、跨年和闰日。点击任意方格或键盘聚焦后按空格打卡／取消，完成数与进度条即时更新。RC.3 在海报下新增「选择打卡日期」，可用日期下拉、前后一天按钮与完成/取消按钮操作；与原海报格子实时同步，选中日期仅是本次页面操作状态，不改变 JSON 与 PNG 格式。手机上也可以使用这一入口，避免误触密集格子。当前挑战保存在独立本机 localStorage 键，不影响日历作品库。改变开始日期会经确认重新锚定日期、保留打卡序号；清除打卡与导入覆盖均需确认。可下载 1800×2400 PNG 或 JSON（32 KiB 上限），PNG 未写入精确 DPI 元数据，打印时手动设置 6×8 英寸。挑战文件包含自定义名称、行动及打卡日期，未加密。Beta 已提供统一创作导航，正式版仍待发布验收。
+从主编辑器侧栏或工作台「100 天挑战」进入独立页面。填写挑战名称、每日行动、开始日期，选择亚麻米白、森林日记或海盐蓝调风格；100 天日期按公历顺延，支持跨月、跨年和闰日。点击任意方格或键盘聚焦后按空格打卡／取消，完成数与进度条即时更新。RC.3 在海报下新增「选择打卡日期」，可用日期下拉、前后一天按钮与完成/取消按钮操作；与原海报格子实时同步，选中日期仅是本次页面操作状态，不改变 JSON 与 PNG 格式。手机上也可以使用这一入口，避免误触密集格子。当前挑战保存在独立本机 localStorage 键，不影响日历作品库。改变开始日期会经确认重新锚定日期、保留打卡序号；清除打卡与导入覆盖均需确认。可下载 1800×2400 PNG 或 JSON（32 KiB 上限），PNG 未写入精确 DPI 元数据，打印时手动设置 6×8 英寸。挑战文件包含自定义名称、行动及打卡日期，未加密。已提供统一创作导航。
 
 ### 手机日历壁纸（V3.0 Alpha.2）
 
@@ -198,7 +198,7 @@ npm --prefix tests/browser run test:release
 
 年度记忆压力专项：`node tests/browser/verify-memory-stress.cjs`。独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；月度习惯：`node tests/browser/verify-habits.cjs`；时间胶囊：`node tests/browser/verify-capsule.cjs`；工作台：`node tests/browser/verify-create.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
 
-本轮 RC.4 校正 2026—2035 年农历转换，依据[香港天文台公历与农历对照表](https://www.hko.gov.hk/en/gts/time/conversion1_text.htm)，逐日核对 3,652 个日期，补充节日、闰月与真实编辑器回归、时间胶囊配额故障测试。42 项单元测试、Chromium 与 Firefox 全量发布回归各 11/11 套件通过；双引擎胶囊配额故障与 14.86 MiB 高纹理合成 JPEG 专项均通过。完整验收状态及未通过门槛详见 [RC.4 验收报告](docs/QA-V3.0-rc.4.md) 和 [发布检查清单](docs/RELEASE-CHECKLIST.md)。复验 RC.3 多宽度布局与 RC.2 压力专项通过。Service Worker 壳升级至 RC.4；正式发布仍须满足清单。
+本轮 RC.4 校正 2026—2035 年农历转换，依据[香港天文台公历与农历对照表](https://www.hko.gov.hk/en/gts/time/conversion1_text.htm)，逐日核对 3,652 个日期，补充节日、闰月与真实编辑器回归、时间胶囊配额故障测试。42 项单元测试、Chromium 与 Firefox 全量发布回归各 11/11 套件通过；双引擎胶囊配额故障与 14.86 MiB 高纹理合成 JPEG 专项均通过。完整验收状态及未通过门槛详见 [RC.4 验收报告](docs/QA-V3.0-rc.4.md) 和 [发布检查清单](docs/RELEASE-CHECKLIST.md)。复验 RC.3 多宽度布局与 RC.2 压力专项通过。V3.0.0 沿用已验收的 RC.4 静态壳标识（运行时代码未改变），避免无必要的缓存切换。后续兼容性及独立安全验证继续跟踪。
 
 ## 第三方依赖、隐私与限制
 
@@ -230,7 +230,7 @@ npm --prefix tests/browser run test:release
 | V3.0 RC.1 | 全量多浏览器回归、离线资源覆盖检查与发布门槛 |
 | V3.0 RC.2 | 年度记忆高像素照片压力测试、合并写入、存储故障恢复 |
 | V3.0 RC.3 | 大尺寸单日打卡交互、移动表单、全站多宽度回归 |
-| V3.0 RC.4 | 农历数据核验、胶囊故障恢复、正式发布门槛（当前候选） |
-| V3.0 正式版 | 兼容性与发布验收（待后续实现） |
+| V3.0 RC.4 | 农历数据核验、胶囊故障恢复、发布验收 |
+| V3.0 正式版 | V3.0.0：RC.4 原样发布；剩余兼容性验证移入发布后待办 |
 
 每轮变更保留独立提交、测试记录及 [CHANGELOG](docs/CHANGELOG.md)；未完成的浏览器验收不标记为通过。

@@ -41,4 +41,4 @@
 - [ ] WebKit Linux runtime dependencies; physical Safari/iOS/Android, PWA install and offline, authenticated remote preview, real fonts.
 - [ ] Independent security review before sensitive use.
 - [x] Correct calendar lunar conversion against HKO source, all 3,652 supported dates, festival and leap month boundaries (RC.4).
-- [x] Owner explicitly granted conditional production release on 2026-12-28; remaining release gates still mandatory.
+- [x] Owner explicitly authorized immediate production release on 2026-12-28 after verification gaps were disclosed; remaining tests stay open as post-release QA.
