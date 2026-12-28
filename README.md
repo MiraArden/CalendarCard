@@ -2,15 +2,15 @@
 
 将照片、颜色和日历组合成可以打印、收藏与分享的个性化作品。CalendarCard 是无需注册或构建的轻量级纯前端编辑器，保留米白与香槟金的视觉风格。
 
-[正式站点](https://calendarcard.vercel.app/) · [V3.0 Beta 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-beta.1.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
+[正式站点](https://calendarcard.vercel.app/) · [V3.0 Beta 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-beta.2.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
 
-> 当前开发版本：**V3.0 Beta.1**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
+> 当前开发版本：**V3.0 Beta.2**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
 
 ## 核心功能
 
 - **创作工作台（V3.0 Beta.1）**：六类创作入口，按设计收藏和记录成长分组；最近打开的编辑器快捷入口、统一导航、手机布局和离线访问。
 - **时间胶囊（V3.0 Alpha.6）**：写给未来的信、约定开启日期、浏览器本机口令加密、密文 JSON 备份与验证恢复。
-- **月度习惯（V3.0 Alpha.5）**：每月独立 1–5 项习惯，公历打卡、单项/总完成次数、最长连续天数、三套风格、PNG 和 JSON。
+- **月度习惯（V3.0 Alpha.5）**：每月独立 1–5 项习惯，公历打卡、单项/总完成次数、最长连续天数、三套风格、PNG 和 JSON；Beta.2 支持跨月续用习惯。
 - **年度记忆海报（V3.0 Alpha.3）**：按年份独立保存 12 个月代表照片与文字，三套风格、点击月份编辑、2400×3200 PNG，Alpha.4 新增可编辑 JSON 备份。
 - **手机日历壁纸（V3.0 Alpha.2）**：三种精确像素尺寸、四套渐变、照片裁剪、年月及周起始日、锁屏时钟参考区和本地 PNG 导出。
 - **100 天挑战卡（V3.0 Alpha）**：独立时间创作页面，每日打卡、进度、三套视觉风格、本机独立保存、JSON 备份与高清 PNG。
@@ -68,7 +68,7 @@ python -m http.server 8000
 
 从主编辑器侧栏「月度习惯」或其他时间创作页导航进入。选择 2000–2099 年任意月份，自定义标题、风格及 1–5 项习惯；每项习惯单独设置名称（最多 20 字符）和每天的完成状态。按公历计算该月实际天数，周一开始的日期网格支持闰年。点击或键盘聚焦后按空格可打卡/取消。显示当前习惯完成数、全部完成数；成品同时标注每项最长连续完成天数（仅本月，不跨月）。少量习惯使用大日历格，3–5 项使用紧凑两行日期格。
 
-每个月的记录独立保存在本机 localStorage；不自动复制上一月习惯，不影响 100 天挑战卡，也不跨设备同步。删除习惯需确认，至少保留一项；重命名不会清空打卡。导出 1800×2400 PNG（无精确 DPI 元数据）或当前月 JSON（≤16 KiB）；导入验证月份、天数、主题、习惯及布尔状态，覆盖已有月份前确认，写入成功后才替换当前记录。JSON 未加密，请妥善保管；可断网编辑、导出。浏览器清理数据后需从备份恢复。
+每个月的记录独立保存在本机 localStorage；使用「上个月／下个月」快捷切换，点击「沿用习惯到下月」仅复制标题、风格及习惯名称，打卡清零；已有下月记录（包括无法解析的记录）不覆盖。源月记录保持不变，写入失败保持当前月。若浏览器不支持原生月份选择器，可手动填写 YYYY-MM。不会自动复制上一月习惯，不影响 100 天挑战卡，也不跨设备同步。删除习惯需确认，至少保留一项；重命名不会清空打卡。导出 1800×2400 PNG（无精确 DPI 元数据）或当前月 JSON（≤16 KiB）；导入验证月份、天数、主题、习惯及布尔状态，覆盖已有月份前确认，写入成功后才替换当前记录。JSON 未加密，请妥善保管；可断网编辑、导出。浏览器清理数据后需从备份恢复。
 
 ### 时间胶囊（V3.0 Alpha.6）
 
@@ -192,9 +192,11 @@ npm --prefix tests/browser run install-browser
 npm --prefix tests/browser test
 ```
 
+可选 Firefox 专项：在 `tests/browser` 安装 Playwright Firefox（`npx playwright install firefox`），从项目根目录设置 `CALENDAR_BROWSER=firefox` 运行 `verify-create.cjs`、`verify-habits.cjs`、`verify-capsule.cjs`（均位于 tests/browser）。Firefox 测试通过断开源站 HTTP 连接验证 Service Worker 缓存，不声称验证全设备断网。
+
 独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；月度习惯：`node tests/browser/verify-habits.cjs`；时间胶囊：`node tests/browser/verify-capsule.cjs`；工作台：`node tests/browser/verify-create.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
 
-本轮本地验收：**38 项单元测试、20 次单张 PNG 导出、12 张 ZIP 内 PNG、12 页 PDF、6 页 300 DPI 拼版 PDF、12 张成品预览、作品库交互及挑战卡 PNG/JSON、壁纸 PNG、年度记忆 PNG/JSON、月度习惯 PNG/JSON、时间胶囊加密/恢复、工作台六模块往返及离线回归通过**。背景采样最大 RGB 单通道误差为 2/255，详见 [QA-V3.0-alpha.6.md](docs/QA-V3.0-beta.1.md)。此结果仅适用于已测试的 Chromium 和用例，并不表示不同浏览器、所有字体或任意照片完全一致。
+本轮本地验收：**39 项单元测试、20 次单张 PNG 导出、12 张 ZIP 内 PNG、12 页 PDF、6 页 300 DPI 拼版 PDF、12 张成品预览、作品库交互及挑战卡 PNG/JSON、壁纸 PNG、年度记忆 PNG/JSON、月度习惯 PNG/JSON、时间胶囊加密/恢复、工作台六模块往返及离线回归通过**。背景采样最大 RGB 单通道误差为 2/255，详见 [QA-V3.0-alpha.6.md](docs/QA-V3.0-beta.2.md)。完整主编辑器与专项回归以 Chromium 为基准；另在 Firefox 146 执行工作台、月度习惯、时间胶囊专项（通过关闭测试源站连接模拟不可达；原生自动化断网开关报 NS_ERROR_OFFLINE）。并不表示 Safari/全部浏览器、所有字体或任意照片完全一致。
 
 ## 第三方依赖、隐私与限制
 
@@ -221,7 +223,8 @@ npm --prefix tests/browser test
 | V3.0 Alpha.4 | 年度记忆便携 JSON 备份（已实现） |
 | V3.0 Alpha.5 | 月度多习惯追踪（已实现） |
 | V3.0 Alpha.6 | 本机口令加密时间胶囊（已实现） |
-| V3.0 Beta.1 | 统一创作工作台及导航（本轮实现） |
+| V3.0 Beta.1 | 统一创作工作台及导航（已实现） |
+| V3.0 Beta.2 | 月度连续使用、Firefox 专项兼容性（本轮实现） |
 | V3.0 正式版 | 兼容性与发布验收（待后续实现） |
 
 每轮变更保留独立提交、测试记录及 [CHANGELOG](docs/CHANGELOG.md)；未完成的浏览器验收不标记为通过。

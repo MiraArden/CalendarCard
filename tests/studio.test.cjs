@@ -282,3 +282,11 @@ test('creative navigation resolves only six known editors and rejects untrusted 
  assert.equal(ctx.creativeToolById('https://evil.example'),null);assert.equal(ctx.creativeToolById('__proto__'),null);assert.equal(ctx.creativeToolById('capsule').href,'capsule.html');
  const hub=fs.readFileSync(path.join(root,'create.html'),'utf8');for(const name of ['calendar','wallpaper','memory','challenge','habits','capsule'])assert.equal((hub.match(new RegExp('data-tool="'+name+'"','g'))||[]).length,1);
 });
+
+test('habit carry advances valid months and copies only names/title/theme without shared history',()=>{
+ assert.equal(ctx.habitShiftMonth('2028-12',1),'2029-01');assert.equal(ctx.habitShiftMonth('2028-01',-1),'2027-12');
+ assert.equal(ctx.habitShiftMonth('2099-12',1),null);assert.equal(ctx.habitShiftMonth('2000-01',-1),null);assert.equal(ctx.habitShiftMonth('bad',1),null);
+ const source=ctx.blankHabits('2028-01');source.habits[0].done[0]=true;source.habits.push(ctx.newHabit('运动',31));source.theme='forest';source.title='计划';
+ const next=ctx.carryHabits(source);assert.equal(next.period,'2028-02');assert.equal(next.theme,'forest');assert.equal(next.title,'计划');assert.equal(next.habits[0].done.length,29);assert.equal(next.habits[1].name,'运动');assert.equal(next.habits[0].done.some(Boolean),false);
+ next.habits[0].done[2]=true;assert.equal(source.habits[0].done[2],false);assert.equal(source.habits[0].done[0],true);assert.equal(ctx.carryHabits(ctx.blankHabits('2099-12')),null);
+});

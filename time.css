@@ -31,3 +31,5 @@ label{display:block;font-weight:600;margin:16px 0 6px;font-size:13px}input:not([
 .creative-nav .workbench-link{border-color:var(--line);font-weight:650;background:var(--panel)}
 @media(max-width:850px){header{flex-wrap:wrap;gap:10px}.creative-nav{justify-content:flex-start}}
 @media(max-width:520px){header{display:block}.creative-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:10px}.creative-nav a{min-height:44px;display:grid;place-items:center;text-align:center;white-space:normal;padding:6px 3px;font-size:12px}.creative-nav .workbench-link{grid-column:1/-1}}
+
+.habit-page .month-navigation{margin:8px 0}.habit-page .habit-carry{width:100%;font-size:13px;border-color:#bca17c;color:#79532d;background:#faf6ee}

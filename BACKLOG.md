@@ -25,8 +25,10 @@
 - [x] Annual memory posters with independent per-year storage (Alpha.3).
 - [x] Portable annual memory backup/import (Alpha.4).
 - [x] Monthly multi-habit tracker (Alpha.5).
-- [ ] Carry habit names into next month without copying completion history; cross-month trends only after usability review.
+- [x] Carry habit names into next month without copying completion history (Beta.2).
+- [ ] Cross-month trends only after usability review.
 - [ ] Stress-test all 12 high-resolution memory photos, storage failures, and real mobile devices.
 - [x] Local encrypted text capsule and authenticated ciphertext backup/import (Alpha.6).
 - [x] Unified creative workspace and navigation with six offline routes (Beta.1).
-- [ ] Cross-browser compatibility and release validation; independent security review before sensitive use.
+- [x] Firefox 146 workbench, habits and time capsule targeted regression (origin unreachable, not full device-offline).
+- [ ] Remaining cross-browser compatibility and release validation; independent security review before sensitive use.

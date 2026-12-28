@@ -2,7 +2,8 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#c9a96e"><title>月度习惯 · CalendarCard</title><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="time.css"></head>
 <body class="habit-page"><header><a href="./" class="brand">CalendarCard</a><nav class="creative-nav" aria-label="创作导航"><a href="create.html" class="workbench-link">创作工作台</a><a href="./">日历编辑器</a><a href="wallpaper.html">手机壁纸</a><a href="memory.html">年度记忆</a><a href="time.html">100 天挑战</a><a href="habits.html" aria-current="page">月度习惯</a><a href="capsule.html">时间胶囊</a></nav></header>
 <main><section class="settings" aria-labelledby="title"><h1 id="title">月度习惯</h1><p class="intro">每天的一小步，都值得记录。</p>
-<label for="habit-period">月份</label><input type="month" id="habit-period" min="2000-01" max="2099-12">
+<label for="habit-period">月份</label><input type="month" id="habit-period" min="2000-01" max="2099-12" placeholder="YYYY-MM" aria-describedby="habit-month-hint">
+<p class="wall-help" id="habit-month-hint" hidden>请输入 YYYY-MM，例如 2027-01。</p><div class="actions month-navigation"><button id="habit-prev" type="button">← 上个月</button><button id="habit-next" type="button">下个月 →</button></div><button id="habit-carry" type="button" class="habit-carry">沿用习惯到下月</button><p class="wall-help">复制标题、风格和习惯名称，不复制打卡；已有下月记录不会覆盖。</p>
 <label for="habit-title">卡片标题</label><input id="habit-title" maxlength="28">
 <label for="habit-theme">风格</label><select id="habit-theme"><option value="linen">亚麻米白</option><option value="forest">森林日记</option><option value="blue">海盐蓝调</option></select>
 <label for="habit-select">当前习惯</label><select id="habit-select"></select>
