@@ -27,7 +27,7 @@
 - [x] Portable annual memory backup/import (Alpha.4).
 - [x] Monthly multi-habit tracker (Alpha.5).
 - [x] Carry habit names into next month without copying completion history (Beta.2).
-- [ ] Cross-month trends only after usability review.
+- [ ] Cross-month trends — closed by V3.1 retirement; no further development.
 - [x] Twelve 24MP synthetic JPEG uploads, actual 2400×3200 PNG/backup, coalesced writes, simulated quota/failed import/reload recovery on Chromium and Firefox (RC.2).
 - [x] 24MP 14.86 MiB seeded high-entropy synthetic JPEG; oversized rejection, backup recovery and export (RC.4).
 - [ ] Real camera near-limit images, physical mobile devices and actual storage quota behavior.
@@ -42,3 +42,12 @@
 - [ ] Independent security review before sensitive use.
 - [x] Correct calendar lunar conversion against HKO source, all 3,652 supported dates, festival and leap month boundaries (RC.4).
 - [x] Owner explicitly authorized immediate production release on 2026-12-28 after verification gaps were disclosed; remaining tests stay open as post-release QA.
+
+## V3.1
+- [x] Remove 100-day challenge & monthly habits active editors, navigation, visual styles and service-worker script entries.
+- [x] Retain read-only backup on legacy URLs; never remove or overwrite original localStorage values.
+- [x] Four-tool responsive workbench and stale recent IDs ignored.
+- [x] Chromium targeted browser verification of updated shell, legacy downloads and retained tool routes, including offline.
+- [x] Chromium 40 unit tests and all nine browser suites passed individually.
+- [ ] Firefox/WebKit, physical devices and authenticated preview.
+- [ ] Release after candidate review; preserve V3.0.0 production baseline.

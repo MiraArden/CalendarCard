@@ -1,11 +1,11 @@
 'use strict';
 // Version must be bumped whenever the static shell changes. Never cache photos, downloads,
 // analytics, remote fonts or arbitrary requests. Activate updates only after old tabs close.
-const SHELL_VERSION='v3.0.0-rc.4';
+const SHELL_VERSION='v3.1.0-rc.1';
 const SCOPE=new URL(self.registration.scope);
 const PREFIX='calendarcard-shell:'+SCOPE.pathname+':';
 const CACHE=PREFIX+SHELL_VERSION;
-const SHELL=['index.html','studio.css','studio.js','workspace.js','design.js','annual.js','templates.js','pwa.js','vendor/html2canvas.min.js','manifest.webmanifest','icon.svg','time.html','time.css','time.js','wallpaper.html','wallpaper.js','memory.html','memory.js','habits.html','habits.js','capsule.html','capsule.js','create.html','create.css','creative.js'];
+const SHELL=['index.html','studio.css','studio.js','workspace.js','design.js','annual.js','templates.js','pwa.js','vendor/html2canvas.min.js','manifest.webmanifest','icon.svg','time.html','time.css','wallpaper.html','wallpaper.js','memory.html','memory.js','habits.html','legacy.js','capsule.html','capsule.js','create.html','create.css','creative.js'];
 const urls=SHELL.map(p=>new URL(p,SCOPE).href);
 const byPath=new Map(urls.map(url=>[new URL(url).pathname,url]));
 const index=urls[0];

@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=r
 const {engine,launchBrowser,originOutage}=require('./browser-engine.cjs'),sharp=require('sharp');
 const root=path.resolve(__dirname,'../..');
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
-const files=new Set(['index.html','studio.css','studio.js','workspace.js','design.js','annual.js','templates.js','pwa.js','sw.js','manifest.webmanifest','icon.svg','vendor/html2canvas.min.js','time.html','time.css','time.js','wallpaper.html','wallpaper.js','memory.html','memory.js','habits.html','habits.js','capsule.html','capsule.js','create.html','create.css','creative.js']);
+const files=new Set(['index.html','studio.css','studio.js','workspace.js','design.js','annual.js','templates.js','pwa.js','sw.js','manifest.webmanifest','icon.svg','vendor/html2canvas.min.js','time.html','time.css','wallpaper.html','wallpaper.js','memory.html','memory.js','habits.html','legacy.js','capsule.html','capsule.js','create.html','create.css','creative.js']);
 let testUpdate=false;
 let originUnavailable=false;
 const server=http.createServer(async(req,res)=>{if(originUnavailable){req.socket.destroy();return;}
@@ -26,7 +26,7 @@ const server=http.createServer(async(req,res)=>{if(originUnavailable){req.socket
  await page.locator('#c-bg').evaluate(e=>{e.value='#226644';e.dispatchEvent(new Event('input',{bubbles:true}));});
  await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='草稿已保存');
  const cached=await page.evaluate(async()=>{const names=await caches.keys();const cache=await caches.open(names.find(n=>n.startsWith('calendarcard-shell:')));return (await cache.keys()).map(r=>new URL(r.url).pathname);});
- assert.equal(cached.length,25);assert.ok(cached.includes('/templates.js')&&!cached.some(n=>n.includes('analytics')||n.includes('uncached-test')));
+ assert.equal(cached.length,24);assert.ok(cached.includes('/templates.js')&&cached.includes('/legacy.js')&&!cached.some(n=>/analytics|uncached-test|\/(?:time|habits)\.js$/.test(n)));
  await page.evaluate(()=>fetch('/uncached-test'));
  if(originOutage)originUnavailable=true;else await context.setOffline(true);await page.reload();await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已恢复本机草稿');assert.equal(await page.locator('#c-bg').inputValue(),'#226644');assert.equal(await page.locator('#s-year').inputValue(),'2028');
  await page.waitForFunction(outage=>document.querySelector('#offline-status').textContent.includes(outage?'已就绪':'离线模式'),originOutage);

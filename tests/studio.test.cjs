@@ -208,13 +208,6 @@ test('V2.3 template imports never silently overwrite same-name records',()=>{
  assert.throws(()=>ctx.uniqueTemplateName(' ',[]),/请输入/);
 });
 
-vm.runInContext(fs.readFileSync(path.join(root,'time.js'),'utf8'),ctx);
-test('V3.0 alpha 100-day challenge spans leap days and calendar years without DST drift',()=>{
- assert.equal(ctx.dayAt('2028-02-28',1),'2028-02-29');assert.equal(ctx.dayAt('2028-02-28',2),'2028-03-01');assert.equal(ctx.dayAt('2027-12-30',3),'2028-01-02');assert.equal(ctx.dayAt('2027-02-29',0),null);
- const p={format:'CalendarCardChallenge',version:1,title:'100 天',goal:'复习',start:'2027-12-30',theme:'linen',done:Array(100).fill(false)};
- assert.equal(ctx.validChallenge(p),true);assert.equal(ctx.dayAt(p.start,99),'2028-04-07');assert.equal(ctx.validChallenge({...p,done:[true]}),false);assert.equal(ctx.validChallenge({...p,theme:'invalid'}),false);
-});
-
 vm.runInContext(fs.readFileSync(path.join(root,'wallpaper.js'),'utf8'),ctx);
 test('V3.0 alpha.2 wall calendar respects leap year and both week starts',()=>{
  const mon=Array.from(ctx.wallMonth(2028,2,1)),sun=Array.from(ctx.wallMonth(2028,2,0));
@@ -249,16 +242,6 @@ test('memory JPEG header bounds dimensions before image decoding',()=>{
  assert.equal(ctx.memoryJpegDimensions(jpeg.slice(0,8)),null);assert.equal(ctx.memoryJpegDimensions(Uint8Array.from([255,216,255,218])),null);
 });
 
-vm.runInContext(fs.readFileSync(path.join(root,'habits.js'),'utf8'),ctx);
-test('monthly habits validate month length, leap years, bounds, and independent habits',()=>{
- assert.equal(ctx.habitDays('2028-02'),29);assert.equal(ctx.habitDays('2027-02'),28);assert.equal(ctx.habitDays('2026-04'),30);assert.equal(ctx.habitDays('2100-01'),0);
- const p=ctx.blankHabits('2028-02');p.habits.push(ctx.newHabit('运动',29));p.habits[0].done[0]=true;assert.equal(p.habits[1].done[0],false);assert.equal(ctx.validHabits(p),true);assert.equal(ctx.validHabits({...p,period:'2027-02'}),false);
- p.habits.push(ctx.newHabit('x',29),ctx.newHabit('y',29),ctx.newHabit('z',29),ctx.newHabit('overflow',29));assert.equal(ctx.validHabits(p),false);
-});
-test('habit count and longest streak handle gaps and trailing completion',()=>{
- const h={name:'read',done:[true,true,false,true,true,true,false,true]};assert.equal(ctx.habitStats(h).count,6);assert.equal(ctx.habitStats(h).longest,3);
-});
-
 Object.assign(ctx,{crypto:require('node:crypto').webcrypto,TextEncoder,TextDecoder,atob,btoa});
 vm.runInContext(fs.readFileSync(path.join(root,'capsule.js'),'utf8'),ctx);
 test('capsule date validation and encrypted roundtrip, random salt/IV, wrong password and tamper rejection',async()=>{
@@ -276,19 +259,29 @@ test('capsule handles maximum escaped message and rejects altered ciphertext',as
 });
 
 vm.runInContext(fs.readFileSync(path.join(root,'creative.js'),'utf8'),ctx);
-test('creative navigation resolves only six known editors and rejects untrusted recent IDs',()=>{
+test('creative navigation resolves only four known editors and rejects untrusted recent IDs',()=>{
  assert.equal(ctx.creativeToolByPath('/').id,'calendar');assert.equal(ctx.creativeToolByPath('/sub/index.html').id,'calendar');
- assert.equal(ctx.creativeToolByPath('/sub/habits.html').id,'habits');assert.equal(ctx.creativeToolByPath('/create.html'),null);assert.equal(ctx.creativeToolByPath('/unknown.html'),null);
+ assert.equal(ctx.creativeToolByPath('/sub/habits.html'),null);assert.equal(ctx.creativeToolByPath('/time.html'),null);assert.equal(ctx.creativeToolById('challenge'),null);assert.equal(ctx.creativeToolById('habits'),null);assert.equal(ctx.creativeToolByPath('/create.html'),null);assert.equal(ctx.creativeToolByPath('/unknown.html'),null);
  assert.equal(ctx.creativeToolById('https://evil.example'),null);assert.equal(ctx.creativeToolById('__proto__'),null);assert.equal(ctx.creativeToolById('capsule').href,'capsule.html');
- const hub=fs.readFileSync(path.join(root,'create.html'),'utf8');for(const name of ['calendar','wallpaper','memory','challenge','habits','capsule'])assert.equal((hub.match(new RegExp('data-tool="'+name+'"','g'))||[]).length,1);
+ const hub=fs.readFileSync(path.join(root,'create.html'),'utf8');for(const name of ['calendar','wallpaper','memory','capsule'])assert.equal((hub.match(new RegExp('data-tool="'+name+'"','g'))||[]).length,1);
 });
 
-test('habit carry advances valid months and copies only names/title/theme without shared history',()=>{
- assert.equal(ctx.habitShiftMonth('2028-12',1),'2029-01');assert.equal(ctx.habitShiftMonth('2028-01',-1),'2027-12');
- assert.equal(ctx.habitShiftMonth('2099-12',1),null);assert.equal(ctx.habitShiftMonth('2000-01',-1),null);assert.equal(ctx.habitShiftMonth('bad',1),null);
- const source=ctx.blankHabits('2028-01');source.habits[0].done[0]=true;source.habits.push(ctx.newHabit('运动',31));source.theme='forest';source.title='计划';
- const next=ctx.carryHabits(source);assert.equal(next.period,'2028-02');assert.equal(next.theme,'forest');assert.equal(next.title,'计划');assert.equal(next.habits[0].done.length,29);assert.equal(next.habits[1].name,'运动');assert.equal(next.habits[0].done.some(Boolean),false);
- next.habits[0].done[2]=true;assert.equal(source.habits[0].done[2],false);assert.equal(source.habits[0].done[0],true);assert.equal(ctx.carryHabits(ctx.blankHabits('2099-12')),null);
+vm.runInContext(fs.readFileSync(path.join(root,'legacy.js'),'utf8'),ctx);
+test('retired records export exact old bytes, filter unrelated storage and never write',()=>{
+ const original=new Map([['calendarcard-challenge-v1','{"title":"old"}'],['calendarcard-habits-v1:2028-02','{"period":"2028-02"}'],['calendarcard-habits-v1:2027-12','invalid bytes'],['calendarcard-habits-last-month','2028-02'],['calendarcard-habits-v1:bad','unrelated'],['calendarcard-capsule-v1','secret']]);
+ const storage={length:original.size,key:i=>[...original.keys()][i],getItem:k=>original.get(k)??null,setItem(){throw Error('write attempted')},removeItem(){throw Error('delete attempted')}};
+ assert.equal(JSON.stringify(ctx.legacyRecords(storage,'challenge')),JSON.stringify([{label:'100 天挑战记录',name:'CalendarCard-challenge',raw:'{"title":"old"}'}]));
+ const records=ctx.legacyRecords(storage,'habits');assert.equal(records.length,2);assert.equal(records[0].raw,'invalid bytes');assert.equal(records[1].raw,'{"period":"2028-02"}');
+ assert.equal(ctx.legacyRecords(storage,'capsule').length,0);assert.equal(original.size,6);
+});
+test('retired routes are backup-only and do not appear in active navigation or shell scripts',()=>{
+ for(const file of ['index.html','create.html','wallpaper.html','memory.html','capsule.html']){
+  assert.doesNotMatch(fs.readFileSync(path.join(root,file),'utf8'),/href="(?:time|habits)\.html"/);
+ }
+ for(const file of ['time.html','habits.html']){
+  const page=fs.readFileSync(path.join(root,file),'utf8');assert.match(page,/src="legacy\.js"/);assert.doesNotMatch(page,/<canvas|<input|src="(?:time|habits)\.js"/);
+ }
+ assert.equal(fs.existsSync(path.join(root,'time.js')),false);assert.equal(fs.existsSync(path.join(root,'habits.js')),false);
 });
 
 test('offline shell contains each local page dependency and no duplicate or non-static paths',()=>{

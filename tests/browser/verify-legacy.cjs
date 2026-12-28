@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),fs=require('node:fs/promises'),http=require('node:http'),path=require('node:path');
+const {launchBrowser,originOutage}=require('./browser-engine.cjs');
+const root=path.resolve(__dirname,'../..'),types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const files=new Set(['index.html','studio.css','studio.js','workspace.js','design.js','annual.js','templates.js','pwa.js','sw.js','manifest.webmanifest','icon.svg','vendor/html2canvas.min.js','time.html','time.css','wallpaper.html','wallpaper.js','memory.html','memory.js','habits.html','legacy.js','capsule.html','capsule.js','create.html','create.css','creative.js']);
+let unavailable=false;
+const server=http.createServer(async(req,res)=>{if(unavailable){req.socket.destroy();return;}const f=req.url==='/'?'index.html':req.url.slice(1);if(!files.has(f)){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',types[path.extname(f)]);res.end(await fs.readFile(path.join(root,f)));});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;const browser=await launchBrowser();try{
+ const context=await browser.newContext({viewport:{width:320,height:844},acceptDownloads:true});await context.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const old={'calendarcard-challenge-v1':JSON.stringify({format:'CalendarCardChallenge',version:1,title:'旧挑战',goal:'行动',start:'2027-01-01',theme:'linen',done:Array(100).fill(false)}),'calendarcard-habits-v1:2028-02':JSON.stringify({format:'CalendarCardHabits',version:1,period:'2028-02',title:'旧习惯',theme:'linen',habits:[{name:'阅读',done:Array(29).fill(true)}]}),'calendarcard-habits-v1:2027-11':'corrupt old bytes','calendarcard-habits-last-month':'2028-02','calendarcard-capsule-v1':'unrelated'};
+ await page.goto(url+'/create.html');await page.waitForFunction(()=>navigator.serviceWorker.controller);
+ await page.evaluate(o=>{for(const [k,v] of Object.entries(o))localStorage.setItem(k,v);localStorage.setItem('calendarcard-last-editor-v1','habits');},old);
+ await page.reload();assert.equal(await page.locator('#recent').isVisible(),false);
+ const verifyDownload=async(index,filename,raw)=>{const [d]=await Promise.all([page.waitForEvent('download'),page.locator('.legacy-download').nth(index).click()]);assert.equal(d.suggestedFilename(),filename);assert.equal(await fs.readFile(await d.path(),'utf8'),raw);};
+ await page.goto(url+'/time.html');assert.equal(await page.locator('.legacy-download').count(),1);assert.equal(await page.locator('canvas,input').count(),0);await verifyDownload(0,'CalendarCard-challenge.json',old['calendarcard-challenge-v1']);
+ await page.goto(url+'/habits.html');assert.equal(await page.locator('.legacy-download').count(),2);await verifyDownload(0,'CalendarCard-habits-2027-11.txt',old['calendarcard-habits-v1:2027-11']);await verifyDownload(1,'CalendarCard-habits-2028-02.json',old['calendarcard-habits-v1:2028-02']);
+ if(originOutage)unavailable=true;else await context.setOffline(true);await page.reload();await verifyDownload(1,'CalendarCard-habits-2028-02.json',old['calendarcard-habits-v1:2028-02']);
+ assert.deepEqual(await page.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(old)),old);assert.equal(await page.evaluate(()=>localStorage.getItem('calendarcard-last-editor-v1')),'habits');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
+ console.log('PASS: removed legacy editors, exact raw old challenge/monthly downloads including corrupt data, offline backup, no storage writes, stale recent ignored and 320px layout');
+ }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
