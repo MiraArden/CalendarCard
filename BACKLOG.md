@@ -28,4 +28,5 @@
 - [ ] Carry habit names into next month without copying completion history; cross-month trends only after usability review.
 - [ ] Stress-test all 12 high-resolution memory photos, storage failures, and real mobile devices.
 - [x] Local encrypted text capsule and authenticated ciphertext backup/import (Alpha.6).
-- [ ] Unified creative workspace and navigation, cross-browser compatibility, independent security review before sensitive use.
+- [x] Unified creative workspace and navigation with six offline routes (Beta.1).
+- [ ] Cross-browser compatibility and release validation; independent security review before sensitive use.

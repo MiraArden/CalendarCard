@@ -274,3 +274,11 @@ test('capsule handles maximum escaped message and rejects altered ciphertext',as
  assert.equal(ctx.validCapsule(p),true);assert.equal((await ctx.openCapsule(p,password)).message,message);
  const ciphertext=(p.ciphertext[0]==='A'?'B':'A')+p.ciphertext.slice(1);await assert.rejects(ctx.openCapsule({...p,ciphertext},password));
 });
+
+vm.runInContext(fs.readFileSync(path.join(root,'creative.js'),'utf8'),ctx);
+test('creative navigation resolves only six known editors and rejects untrusted recent IDs',()=>{
+ assert.equal(ctx.creativeToolByPath('/').id,'calendar');assert.equal(ctx.creativeToolByPath('/sub/index.html').id,'calendar');
+ assert.equal(ctx.creativeToolByPath('/sub/habits.html').id,'habits');assert.equal(ctx.creativeToolByPath('/create.html'),null);assert.equal(ctx.creativeToolByPath('/unknown.html'),null);
+ assert.equal(ctx.creativeToolById('https://evil.example'),null);assert.equal(ctx.creativeToolById('__proto__'),null);assert.equal(ctx.creativeToolById('capsule').href,'capsule.html');
+ const hub=fs.readFileSync(path.join(root,'create.html'),'utf8');for(const name of ['calendar','wallpaper','memory','challenge','habits','capsule'])assert.equal((hub.match(new RegExp('data-tool="'+name+'"','g'))||[]).length,1);
+});

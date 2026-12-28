@@ -20,3 +20,5 @@
 - V3.0 Alpha.4 pushed: remote 64d6a8e, Vercel success. Alpha.5 monthly multi-habit tracker implemented: 35 unit tests, browser PNG/JSON, leap month, quota failure, narrow and offline checks; see QA-V3.0-alpha.5. Next: time capsule, unified creative navigation and release QA.
 
 - V3.0 Alpha.5 pushed: remote 9e5a944, Vercel success. Alpha.6 local encrypted time capsule implemented; 37 unit tests, browser encrypted backup/restore, tamper/wrong password rejection, new browser recovery, offline and mobile. Next: unified creative workspace, Beta and release QA.
+
+- V3.0 Alpha.6 pushed: remote ee9f2bf, Vercel success. Beta.1 unified creative workspace implemented: 38 unit tests, all six offline round trips, keyboard/current-route/recent editor, 320/390/768/1365 widths and full existing browser suites. Next: workflow polish and release QA.

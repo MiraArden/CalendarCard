@@ -233,7 +233,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
 <header class="hdr">
   <div class="logo"><em>日历</em>卡片生成器</div>
   <div class="hdr-right">
-    <a href="time.html" class="time-link">100 天挑战</a>
+    <a href="create.html" class="time-link hub-entry">创作工作台</a>
     <button class="export-btn hdr-export" id="export-top" onclick="doExport()">导出 PNG</button>
     <button class="icon-btn" onclick="toggleTheme()" title="切换主题">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="theme-icon">
@@ -261,7 +261,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
   <!-- Sidebar -->
   <aside class="sidebar">
 
-    <div class="creative-entry"><a href="wallpaper.html" class="time-link">手机日历壁纸 →</a><a href="memory.html" class="time-link">年度记忆 →</a><a href="habits.html" class="time-link">月度习惯 →</a><a href="capsule.html" class="time-link">时间胶囊 →</a></div>
+    <nav class="creative-entry" aria-label="更多创作"><a href="time.html" class="time-link">100 天挑战</a><a href="wallpaper.html" class="time-link">手机日历壁纸 →</a><a href="memory.html" class="time-link">年度记忆 →</a><a href="habits.html" class="time-link">月度习惯 →</a><a href="capsule.html" class="time-link">时间胶囊 →</a></nav>
     <!-- 排版布局 -->
     <div class="sec">
       <div class="sec-title">排版布局</div>
@@ -1692,6 +1692,7 @@ setupDesign();
 setupAnnual();
 setupTemplates();
 </script>
+<script src="creative.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>

@@ -2,12 +2,13 @@
 
 将照片、颜色和日历组合成可以打印、收藏与分享的个性化作品。CalendarCard 是无需注册或构建的轻量级纯前端编辑器，保留米白与香槟金的视觉风格。
 
-[正式站点](https://calendarcard.vercel.app/) · [V3.0 Alpha 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-alpha.6.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
+[正式站点](https://calendarcard.vercel.app/) · [V3.0 Beta 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-beta.1.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
 
-> 当前开发版本：**V3.0 Alpha.6**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
+> 当前开发版本：**V3.0 Beta.1**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
 
 ## 核心功能
 
+- **创作工作台（V3.0 Beta.1）**：六类创作入口，按设计收藏和记录成长分组；最近打开的编辑器快捷入口、统一导航、手机布局和离线访问。
 - **时间胶囊（V3.0 Alpha.6）**：写给未来的信、约定开启日期、浏览器本机口令加密、密文 JSON 备份与验证恢复。
 - **月度习惯（V3.0 Alpha.5）**：每月独立 1–5 项习惯，公历打卡、单项/总完成次数、最长连续天数、三套风格、PNG 和 JSON。
 - **年度记忆海报（V3.0 Alpha.3）**：按年份独立保存 12 个月代表照片与文字，三套风格、点击月份编辑、2400×3200 PNG，Alpha.4 新增可编辑 JSON 备份。
@@ -36,7 +37,7 @@
 python -m http.server 8000
 ```
 
-打开 http://localhost:8000 。建议通过 HTTP 启动而不是绕过浏览器的本地文件安全限制。html2canvas 1.4.1 已随项目提供，不再依赖第三方 CDN；Google Fonts 无法访问时使用系统回退字体。
+打开 http://localhost:8000 。原首页仍为日历编辑器；点击顶部「创作工作台」或访问 http://localhost:8000/create.html 选择其他创作工具。建议通过 HTTP 启动而不是绕过浏览器的本地文件安全限制。html2canvas 1.4.1 已随项目提供，不再依赖第三方 CDN；Google Fonts 无法访问时使用系统回退字体。
 
 1. 选择布局、年份、月份及成品尺寸。
 2. 上传照片或选择渐变；直接拖动图片、滚轮缩放，展开图片调整进一步编辑。在「日期 & 尺寸」取消「自动图片比例」，可调月历图片占比。
@@ -45,9 +46,13 @@ python -m http.server 8000
 5. 查看画布下方的毫米、像素及 DPI 信息。若出现溢出提示，先减少留白或字号。
 6. 选择 150 / 300 / 450 DPI，点击顶部「导出 PNG」。
 
+### 创作工作台（V3.0 Beta.1）
+
+工作台将日历卡片、手机壁纸、年度记忆归为「设计与收藏」，100 天挑战、月度习惯、时间胶囊归为「记录与成长」。卡片上的图案是示意而非用户实际作品，不读取任何照片、日记或密码。各编辑页提供返回工作台的入口及当前页标记。工作台仅记住最后打开的编辑器标识（独立本机键），不保存作品内容或跨设备同步；不能据此判断该工具是否已有草稿。遇到禁用存储或无效标识时不显示快捷入口；六个工具的直接链接仍有效。旧首页、原编辑器路由、PWA 入口及现有数据格式不变。
+
 ### 100 天挑战卡（V3.0 Alpha.1）
 
-从编辑器顶部「100 天挑战」进入独立页面。填写挑战名称、每日行动、开始日期，选择亚麻米白、森林日记或海盐蓝调风格；100 天日期按公历顺延，支持跨月、跨年和闰日。点击任意方格或键盘聚焦后按空格打卡／取消，完成数与进度条即时更新。当前挑战保存在独立本机 localStorage 键，不影响日历作品库。改变开始日期会经确认重新锚定日期、保留打卡序号；清除打卡与导入覆盖均需确认。可下载 1800×2400 PNG 或 JSON（32 KiB 上限），PNG 未写入精确 DPI 元数据，打印时手动设置 6×8 英寸。挑战文件包含自定义名称、行动及打卡日期，未加密。Alpha 尚非完整 V3.0，仍待创作导航与发布验收。
+从主编辑器侧栏或工作台「100 天挑战」进入独立页面。填写挑战名称、每日行动、开始日期，选择亚麻米白、森林日记或海盐蓝调风格；100 天日期按公历顺延，支持跨月、跨年和闰日。点击任意方格或键盘聚焦后按空格打卡／取消，完成数与进度条即时更新。当前挑战保存在独立本机 localStorage 键，不影响日历作品库。改变开始日期会经确认重新锚定日期、保留打卡序号；清除打卡与导入覆盖均需确认。可下载 1800×2400 PNG 或 JSON（32 KiB 上限），PNG 未写入精确 DPI 元数据，打印时手动设置 6×8 英寸。挑战文件包含自定义名称、行动及打卡日期，未加密。Beta 已提供统一创作导航，正式版仍待发布验收。
 
 ### 手机日历壁纸（V3.0 Alpha.2）
 
@@ -73,7 +78,7 @@ python -m http.server 8000
 
 ### 离线使用与版本更新（V2.4）
 
-在 HTTPS 或 localhost 首次联网访问，等待作品区显示「离线缓存已就绪」。此后同一浏览器可断网刷新或打开站点，使用本地草稿、样式模板及导出；外部字体不可用时使用系统回退。支持安装清单和原创应用图标，能否出现安装入口由浏览器决定。新版本缓存完毕时提示先保存作品，再关闭本站所有页面并重新打开；不会自动刷新或清理个人作品。Service Worker 仅缓存 22 项同源应用静态资源（含挑战卡、壁纸、年度记忆、月度习惯和时间胶囊页），不缓存照片、用户下载、外部字体或 Analytics。浏览器清理站点数据、无痕配额、缓存驱逐后需要重新联网。更新应用静态资源时必须递增 sw.js 的 SHELL_VERSION。
+在 HTTPS 或 localhost 首次联网访问，等待作品区显示「离线缓存已就绪」。此后同一浏览器可断网刷新或打开站点，使用本地草稿、样式模板及导出；外部字体不可用时使用系统回退。支持安装清单和原创应用图标，能否出现安装入口由浏览器决定。新版本缓存完毕时提示先保存作品，再关闭本站所有页面并重新打开；不会自动刷新或清理个人作品。Service Worker 仅缓存 25 项同源应用静态资源（含工作台、导航脚本及六个编辑器），不缓存照片、用户下载、外部字体或 Analytics。浏览器清理站点数据、无痕配额、缓存驱逐后需要重新联网。更新应用静态资源时必须递增 sw.js 的 SHELL_VERSION。
 
 ### 草稿与编辑历史
 
@@ -144,6 +149,7 @@ CalendarCard/
 ├── memory.html / memory.js # 年度记忆海报与本机草稿
 ├── habits.html / habits.js # 月度多习惯打卡与导出
 ├── capsule.html / capsule.js # 本机加密时间胶囊
+├── create.html / create.css / creative.js # 工作台和最近编辑器
 ├── sw.js / pwa.js             # 版本化离线应用缓存、更新提示
 ├── manifest.webmanifest / icon.svg # 安装清单与应用图标
 ├── vendor/
@@ -186,9 +192,9 @@ npm --prefix tests/browser run install-browser
 npm --prefix tests/browser test
 ```
 
-独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；月度习惯：`node tests/browser/verify-habits.cjs`；时间胶囊：`node tests/browser/verify-capsule.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
+独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；月度习惯：`node tests/browser/verify-habits.cjs`；时间胶囊：`node tests/browser/verify-capsule.cjs`；工作台：`node tests/browser/verify-create.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
 
-本轮本地验收：**37 项单元测试、20 次单张 PNG 导出、12 张 ZIP 内 PNG、12 页 PDF、6 页 300 DPI 拼版 PDF、12 张成品预览、作品库交互及挑战卡 PNG/JSON、壁纸 PNG、年度记忆 PNG/JSON、月度习惯 PNG/JSON、时间胶囊加密/恢复与离线回归通过**。背景采样最大 RGB 单通道误差为 2/255，详见 [QA-V3.0-alpha.6.md](docs/QA-V3.0-alpha.6.md)。此结果仅适用于已测试的 Chromium 和用例，并不表示不同浏览器、所有字体或任意照片完全一致。
+本轮本地验收：**38 项单元测试、20 次单张 PNG 导出、12 张 ZIP 内 PNG、12 页 PDF、6 页 300 DPI 拼版 PDF、12 张成品预览、作品库交互及挑战卡 PNG/JSON、壁纸 PNG、年度记忆 PNG/JSON、月度习惯 PNG/JSON、时间胶囊加密/恢复、工作台六模块往返及离线回归通过**。背景采样最大 RGB 单通道误差为 2/255，详见 [QA-V3.0-alpha.6.md](docs/QA-V3.0-beta.1.md)。此结果仅适用于已测试的 Chromium 和用例，并不表示不同浏览器、所有字体或任意照片完全一致。
 
 ## 第三方依赖、隐私与限制
 
@@ -214,7 +220,8 @@ npm --prefix tests/browser test
 | V3.0 Alpha.3 | 年度记忆海报（已实现） |
 | V3.0 Alpha.4 | 年度记忆便携 JSON 备份（已实现） |
 | V3.0 Alpha.5 | 月度多习惯追踪（已实现） |
-| V3.0 Alpha.6 | 本机口令加密时间胶囊（本轮实现） |
-| V3.0 正式版 | 统一创作入口与发布验收（待后续实现） |
+| V3.0 Alpha.6 | 本机口令加密时间胶囊（已实现） |
+| V3.0 Beta.1 | 统一创作工作台及导航（本轮实现） |
+| V3.0 正式版 | 兼容性与发布验收（待后续实现） |
 
 每轮变更保留独立提交、测试记录及 [CHANGELOG](docs/CHANGELOG.md)；未完成的浏览器验收不标记为通过。

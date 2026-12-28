@@ -6,7 +6,7 @@ const http = require('node:http');
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 const root = path.resolve(__dirname, '../..');
-const mime = { '/index.html':'text/html; charset=utf-8', '/studio.js':'application/javascript', '/workspace.js':'application/javascript','/design.js':'application/javascript','/annual.js':'application/javascript','/templates.js':'application/javascript','/pwa.js':'application/javascript', '/studio.css':'text/css', '/vendor/html2canvas.min.js':'application/javascript' };
+const mime = { '/index.html':'text/html; charset=utf-8', '/studio.js':'application/javascript', '/workspace.js':'application/javascript','/design.js':'application/javascript','/annual.js':'application/javascript','/templates.js':'application/javascript','/pwa.js':'application/javascript','/creative.js':'application/javascript', '/studio.css':'text/css', '/vendor/html2canvas.min.js':'application/javascript' };
 const server = http.createServer(async (req,res)=>{
   const url = req.url==='/' ? '/index.html' : req.url;
   if(!mime[url]) { res.writeHead(404);res.end();return; }
