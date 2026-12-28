@@ -38,15 +38,28 @@ function renderChallenge(canvas,p,width=1200){
 }
 function setupChallenge(){
  const $=id=>document.getElementById(id),status=t=>$('challenge-status').textContent=t;
- let p=defaultChallenge(),available=true;
+ let p=defaultChallenge(),available=true,selectedDay=0;
  try{const saved=localStorage.getItem(CHALLENGE_KEY);if(saved){const val=JSON.parse(saved);if(validChallenge(val))p=val;else{available=false;status('旧草稿格式无效，未覆盖。可先导出当前挑战。');}}}catch{available=false;status('本地存储不可用，可导出 JSON 备份。');}
  function save(){if(!available)return;try{localStorage.setItem(CHALLENGE_KEY,JSON.stringify(p));status('挑战已保存至本机');}catch{status('存储失败，请保存 JSON 备份');}}
- const grid=$('challenge-grid');
- for(let i=0;i<100;i++){const b=document.createElement('button');b.type='button';b.onclick=()=>{p.done[i]=!p.done[i];paint();save();};grid.append(b);}
+ const grid=$('challenge-grid'),daySelect=$('challenge-day-select');
+ for(let i=0;i<CHALLENGE_LENGTH;i++){const b=document.createElement('button');b.type='button';b.onclick=()=>toggleDay(i);grid.append(b);daySelect.add(new Option('',String(i)));}
+ function paintDay(){
+   daySelect.value=String(selectedDay);const done=p.done[selectedDay],date=dayAt(p.start,selectedDay);
+   $('challenge-day-prev').disabled=selectedDay===0;$('challenge-day-next').disabled=selectedDay===CHALLENGE_LENGTH-1;
+   $('challenge-day-toggle').textContent=done?'取消打卡':'完成打卡';
+   $('challenge-day-toggle').setAttribute('aria-pressed',String(done));
+   $('challenge-day-state').textContent=date+' · 第 '+(selectedDay+1)+' 天 · '+(done?'已完成':'未完成');
+ }
+ function chooseDay(i){if(!Number.isInteger(i)||i<0||i>=CHALLENGE_LENGTH)return;selectedDay=i;paintDay();}
+ function toggleDay(i){selectedDay=i;p.done[i]=!p.done[i];paint();save();}
+ daySelect.onchange=()=>chooseDay(Number(daySelect.value));
+ $('challenge-day-prev').onclick=()=>chooseDay(selectedDay-1);
+ $('challenge-day-next').onclick=()=>chooseDay(selectedDay+1);
+ $('challenge-day-toggle').onclick=()=>toggleDay(selectedDay);
  function paint(){
    renderChallenge($('challenge-card'),p);
    const count=p.done.filter(Boolean).length;$('challenge-count').textContent=count+' / 100';$('challenge-progress').value=count;$('challenge-end').textContent='结束 '+dayAt(p.start,99);
-   [...grid.children].forEach((b,i)=>{b.setAttribute('aria-label','第 '+(i+1)+' 天 '+dayAt(p.start,i));b.setAttribute('aria-pressed',String(p.done[i]));});
+   [...grid.children].forEach((b,i)=>{const date=dayAt(p.start,i),label='第 '+(i+1)+' 天 '+date;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(p.done[i]));daySelect.options[i].textContent='第'+(i+1)+'天 · '+date.slice(5).replace('-','/');});paintDay();
  }
  function fields(){for(const k of ['title','goal','start','theme'])$('challenge-'+k).value=p[k];paint();}
  for(const k of ['title','goal','start','theme'])$('challenge-'+k).addEventListener('change',()=>{

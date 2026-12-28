@@ -16,7 +16,7 @@
 | V3.0 Beta.2 | Carry monthly habits, safe month navigation, targeted Firefox compatibility | Implemented |
 | V3.0 RC.1 | One-command full regression, offline shell integrity, release checklist | Implemented; Chromium/Firefox verified; WebKit and real-device QA pending |
 | V3.0 RC.2 | Annual memory photo pressure, bounded writes and recovery | Implemented; Chromium/Firefox full 11/11 each |
-| V3.0 RC.3 | Cross-platform and final release checks | Pending WebKit runtime and real devices |
+| V3.0 RC.3 | Accessible single-day check-in and responsive form/layout regression | Implemented; Chromium/Firefox full 11/11 each; WebKit runtime and real devices pending |
 | V3.0 | Personal time creation: release QA and compatibility | In progress, split into testable increments |
 
 Keep the product local-first and useful without accounts. Avoid feature scope expansion for its own sake. Release-ready means actual tests, clear limitations, updated docs, verified PR and deployment; production merge requires owner approval.

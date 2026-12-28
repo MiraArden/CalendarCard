@@ -2,9 +2,9 @@
 
 将照片、颜色和日历组合成可以打印、收藏与分享的个性化作品。CalendarCard 是无需注册或构建的轻量级纯前端编辑器，保留米白与香槟金的视觉风格。
 
-[正式站点](https://calendarcard.vercel.app/) · [V3.0 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-rc.2.md) · [发布检查](docs/RELEASE-CHECKLIST.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
+[正式站点](https://calendarcard.vercel.app/) · [V3.0 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-rc.3.md) · [发布检查](docs/RELEASE-CHECKLIST.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
 
-> 当前开发版本：**V3.0 RC.2**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
+> 当前开发版本：**V3.0 RC.3**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
 
 ## 核心功能
 
@@ -13,7 +13,7 @@
 - **月度习惯（V3.0 Alpha.5）**：每月独立 1–5 项习惯，公历打卡、单项/总完成次数、最长连续天数、三套风格、PNG 和 JSON；Beta.2 支持跨月续用习惯。
 - **年度记忆海报（V3.0 Alpha.3）**：按年份独立保存 12 个月代表照片与文字，三套风格、点击月份编辑、2400×3200 PNG，Alpha.4 新增可编辑 JSON 备份；RC.2 优化多图草稿写入、备份和导出。
 - **手机日历壁纸（V3.0 Alpha.2）**：三种精确像素尺寸、四套渐变、照片裁剪、年月及周起始日、锁屏时钟参考区和本地 PNG 导出。
-- **100 天挑战卡（V3.0 Alpha）**：独立时间创作页面，每日打卡、进度、三套视觉风格、本机独立保存、JSON 备份与高清 PNG。
+- **100 天挑战卡（V3.0 Alpha）**：独立时间创作页面，每日打卡、进度、三套视觉风格、本机独立保存、JSON 备份与高清 PNG；RC.3 提供独立大按钮打卡。
 - **全年作品库**：命名、新建、复制、重命名、删除最多 20 套本机全年作品，独立保存；旧 V2.0 全年草稿自动迁移。
 - **全年项目**：12 张独立月历、月份照片导航、真实卡片成品总览、批量分配照片、跨月样式同步、全年 JSON 备份、12 张精确 DPI PNG ZIP 与 12 页 PDF。
 - **三种排版**：上图下历、左图右历、单张全年年历。月历支持自动或手动图片占比（25–75%），以卡片内区域计量；上图下历自动预留日历所需空间。
@@ -52,7 +52,7 @@ python -m http.server 8000
 
 ### 100 天挑战卡（V3.0 Alpha.1）
 
-从主编辑器侧栏或工作台「100 天挑战」进入独立页面。填写挑战名称、每日行动、开始日期，选择亚麻米白、森林日记或海盐蓝调风格；100 天日期按公历顺延，支持跨月、跨年和闰日。点击任意方格或键盘聚焦后按空格打卡／取消，完成数与进度条即时更新。当前挑战保存在独立本机 localStorage 键，不影响日历作品库。改变开始日期会经确认重新锚定日期、保留打卡序号；清除打卡与导入覆盖均需确认。可下载 1800×2400 PNG 或 JSON（32 KiB 上限），PNG 未写入精确 DPI 元数据，打印时手动设置 6×8 英寸。挑战文件包含自定义名称、行动及打卡日期，未加密。Beta 已提供统一创作导航，正式版仍待发布验收。
+从主编辑器侧栏或工作台「100 天挑战」进入独立页面。填写挑战名称、每日行动、开始日期，选择亚麻米白、森林日记或海盐蓝调风格；100 天日期按公历顺延，支持跨月、跨年和闰日。点击任意方格或键盘聚焦后按空格打卡／取消，完成数与进度条即时更新。RC.3 在海报下新增「选择打卡日期」，可用日期下拉、前后一天按钮与完成/取消按钮操作；与原海报格子实时同步，选中日期仅是本次页面操作状态，不改变 JSON 与 PNG 格式。手机上也可以使用这一入口，避免误触密集格子。当前挑战保存在独立本机 localStorage 键，不影响日历作品库。改变开始日期会经确认重新锚定日期、保留打卡序号；清除打卡与导入覆盖均需确认。可下载 1800×2400 PNG 或 JSON（32 KiB 上限），PNG 未写入精确 DPI 元数据，打印时手动设置 6×8 英寸。挑战文件包含自定义名称、行动及打卡日期，未加密。Beta 已提供统一创作导航，正式版仍待发布验收。
 
 ### 手机日历壁纸（V3.0 Alpha.2）
 
@@ -198,7 +198,7 @@ npm --prefix tests/browser run test:release
 
 年度记忆压力专项：`node tests/browser/verify-memory-stress.cjs`。独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；月度习惯：`node tests/browser/verify-habits.cjs`；时间胶囊：`node tests/browser/verify-capsule.cjs`；工作台：`node tests/browser/verify-create.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
 
-本轮本地验收：**41 项单元测试；Chromium 与 Firefox 全量发布回归各 11/11 套件通过**。覆盖主编辑器 PNG/DPI、全年 ZIP/PDF 与打印拼版、模板、离线缓存、工作台及五类独立创作工具。WebKit 因本地系统依赖缺失未启动，不计为通过；远程预览、实际 Safari、真机安装及字体差异仍须人工验收。详见 [RC.2 验收报告](docs/QA-V3.0-rc.2.md) 与 [发布检查清单](docs/RELEASE-CHECKLIST.md)。本轮新增 12 张 2400 万像素合成 JPEG、快速编辑、配额故障与恢复专项；Service Worker 壳版本更新至 RC.2。
+本轮本地验收：**41 项单元测试；Chromium 与 Firefox 全量发布回归各 11/11 套件通过**。覆盖主编辑器 PNG/DPI、全年 ZIP/PDF 与打印拼版、模板、离线缓存、工作台及五类独立创作工具。WebKit 因本地系统依赖缺失未启动，不计为通过；远程预览、实际 Safari、真机安装及字体差异仍须人工验收。详见 [RC.3 验收报告](docs/QA-V3.0-rc.3.md) 与 [发布检查清单](docs/RELEASE-CHECKLIST.md)。RC.2 年度记忆压力专项保留；RC.3 新增 320/390/768/1365px 全站七页布局检查，以及 320px 视口的单日打卡触控/键盘同步验收。Service Worker 壳版本更新至 RC.3。
 
 ## 第三方依赖、隐私与限制
 
@@ -228,7 +228,8 @@ npm --prefix tests/browser run test:release
 | V3.0 Beta.1 | 统一创作工作台及导航（已实现） |
 | V3.0 Beta.2 | 月度连续使用、Firefox 专项兼容性 |
 | V3.0 RC.1 | 全量多浏览器回归、离线资源覆盖检查与发布门槛 |
-| V3.0 RC.2 | 年度记忆高像素照片压力测试、合并写入、存储故障恢复（当前候选） |
+| V3.0 RC.2 | 年度记忆高像素照片压力测试、合并写入、存储故障恢复 |
+| V3.0 RC.3 | 大尺寸单日打卡交互、移动表单、全站多宽度回归（当前候选） |
 | V3.0 正式版 | 兼容性与发布验收（待后续实现） |
 
 每轮变更保留独立提交、测试记录及 [CHANGELOG](docs/CHANGELOG.md)；未完成的浏览器验收不标记为通过。

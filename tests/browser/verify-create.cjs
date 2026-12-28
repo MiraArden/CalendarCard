@@ -12,6 +12,8 @@ const routes={calendar:'/',wallpaper:'/wallpaper.html',memory:'/memory.html',cha
 for(const [id,route] of Object.entries(routes)){
  await page.locator('[data-tool="'+id+'"]').click();await page.waitForURL(url+route);assert.equal(await page.evaluate(()=>localStorage.getItem('calendarcard-last-editor-v1')),id);
  if(id!=='calendar')assert.equal(await page.locator('.creative-nav [aria-current=page]').count(),1);
+ for(const width of [320,390,768,1365]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),id+' overflowing '+width);}
+
  await page.getByRole('link',{name:'创作工作台',exact:true}).click();await page.waitForURL(url+'/create.html');assert.equal(await page.locator('#recent').isVisible(),true);assert.equal(await page.locator('#recent-link').evaluate(e=>new URL(e.href).pathname),route);
 }
 await page.locator('#recent-link').focus();await page.keyboard.press('Enter');await page.waitForURL(url+'/capsule.html');await page.getByRole('link',{name:'创作工作台',exact:true}).click();
@@ -23,5 +25,5 @@ await page.setViewportSize({width:390,height:844});if(process.env.CALENDAR_QA_AR
 if(originOutage)originUnavailable=true;else await context.setOffline(true);await page.reload();await page.waitForFunction(ff=>document.querySelector('#offline-status').textContent.includes(ff?'已就绪':'离线模式'),originOutage);for(const [id,route] of Object.entries(routes)){
  await page.locator('[data-tool="'+id+'"]').click();await page.waitForURL(url+route);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'editor overflowing '+id);await page.getByRole('link',{name:'创作工作台',exact:true}).click();await page.waitForURL(url+'/create.html');
 }
-assert.deepEqual(errors,[]);console.log('PASS: 6 real routes, current-route indication, recent editor only, invalid ID ignored, keyboard navigation, 320/390/768/1365 hub layout, all six offline round trips, no page errors');
+assert.deepEqual(errors,[]);console.log('PASS: 6 real routes, current-route indication, recent editor only, invalid ID ignored, keyboard navigation, 320/390/768/1365 across hub and all six editors, all six offline round trips, no page errors');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1});

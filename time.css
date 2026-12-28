@@ -33,3 +33,20 @@ label{display:block;font-weight:600;margin:16px 0 6px;font-size:13px}input:not([
 @media(max-width:520px){header{display:block}.creative-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:10px}.creative-nav a{min-height:44px;display:grid;place-items:center;text-align:center;white-space:normal;padding:6px 3px;font-size:12px}.creative-nav .workbench-link{grid-column:1/-1}}
 
 .habit-page .month-navigation{margin:8px 0}.habit-page .habit-carry{width:100%;font-size:13px;border-color:#bca17c;color:#79532d;background:#faf6ee}
+
+/* RC.3: a full-size alternative to the compact 100-cell poster, and safe narrow inputs. */
+.challenge-day-control{width:min(100%,600px);margin-top:18px;background:var(--panel);padding:14px;border:1px solid var(--line);border-radius:12px;min-width:0}
+.challenge-day-control label{margin:0 0 6px}
+.challenge-day-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:stretch;margin-bottom:8px}
+.challenge-day-nav select{min-width:0;padding:8px}
+.challenge-day-control button{min-height:44px;touch-action:manipulation}
+.challenge-day-control button:disabled{opacity:.45;cursor:not-allowed}
+.challenge-day-control #challenge-day-state{margin:8px 0 0}
+@media(max-width:720px){
+ main{grid-template-columns:minmax(0,1fr)}
+ .settings,.wall-fields>*{min-width:0}
+ input:not([type=file]):not([type=range]),select,.capsule-page textarea{font-size:16px;min-width:0}
+ .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .actions button{min-width:0;overflow-wrap:anywhere}
+ .wallpaper-page input[type=range]{min-height:44px}
+}

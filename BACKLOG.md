@@ -35,6 +35,8 @@
 - [x] Firefox 146 workbench, habits and time capsule targeted regression (origin unreachable, not full device-offline).
 - [x] Full Chromium and Firefox release matrix and offline shell integrity guard (RC.1).
 - [x] Explicit browser preflight, failure exit status, release checklist.
+- [x] Large direct single-day check-in controls, 320px touch and keyboard synchronization (RC.3).
+- [x] Chromium and Firefox all seven pages at 320/390/768/1365px, navigation and cached reload (RC.3).
 - [ ] WebKit Linux runtime dependencies; physical Safari/iOS/Android, PWA install and offline, authenticated remote preview, real fonts.
 - [ ] Independent security review before sensitive use.
 - [ ] Owner approval before production release.
