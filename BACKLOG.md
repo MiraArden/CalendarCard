@@ -48,5 +48,6 @@
 - [x] Retain read-only backup on legacy URLs; never remove or overwrite original localStorage values.
 - [x] Four-tool responsive workbench and stale recent IDs ignored.
 - [x] Chromium targeted browser verification of updated shell, legacy downloads and retained tool routes, including offline.
-- [ ] Full release matrix, Firefox/WebKit and physical devices.
+- [x] Chromium 40 unit tests and all nine browser suites passed individually.
+- [ ] Firefox/WebKit, physical devices and authenticated preview.
 - [ ] Release after candidate review; preserve V3.0.0 production baseline.

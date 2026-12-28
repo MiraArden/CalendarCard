@@ -2,7 +2,7 @@
 
 将照片、颜色和日历组合成可以打印、收藏与分享的个性化作品。CalendarCard 是无需注册或构建的轻量级纯前端编辑器，保留米白与香槟金的视觉风格。
 
-[正式站点](https://calendarcard.vercel.app/) · [V3.0 发布 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.1-rc.1.md) · [发布检查](docs/RELEASE-CHECKLIST.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
+[正式站点](https://calendarcard.vercel.app/) · [V3.1 开发 PR](https://github.com/MiraArden/CalendarCard/pull/3) · [V3.0 发布 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.1-rc.1.md) · [发布检查](docs/RELEASE-CHECKLIST.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
 
 > 当前开发版本：**V3.1 RC.1**（精简创作功能，待开发 PR 验收）。V3.0.0 仍为生产基线。
 
@@ -190,7 +190,7 @@ npm --prefix tests/browser run test:release
 
 年度记忆压力专项：`node tests/browser/verify-memory-stress.cjs`。独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；旧记录备份：`node tests/browser/verify-legacy.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；时间胶囊：`node tests/browser/verify-capsule.cjs`；工作台：`node tests/browser/verify-create.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
 
-V3.0 RC.4 校正 2026—2035 年农历转换，依据[香港天文台公历与农历对照表](https://www.hko.gov.hk/en/gts/time/conversion1_text.htm)，逐日核对 3,652 个日期，补充节日、闰月与真实编辑器回归、时间胶囊配额故障测试。42 项单元测试、Chromium 与 Firefox 全量发布回归各 11/11 套件通过；双引擎胶囊配额故障与 14.86 MiB 高纹理合成 JPEG 专项均通过。完整验收状态及未通过门槛详见 [RC.4 验收报告](docs/QA-V3.0-rc.4.md) 和 [发布检查清单](docs/RELEASE-CHECKLIST.md)。V3.1 精简项目需重新回归，见 [V3.1 QA](docs/QA-V3.1-rc.1.md)。复验 RC.3 多宽度布局与 RC.2 压力专项通过。V3.0.0 沿用已验收的 RC.4 静态壳标识（运行时代码未改变），避免无必要的缓存切换。后续兼容性及独立安全验证继续跟踪。
+V3.0 RC.4 校正 2026—2035 年农历转换，依据[香港天文台公历与农历对照表](https://www.hko.gov.hk/en/gts/time/conversion1_text.htm)，逐日核对 3,652 个日期，补充节日、闰月与真实编辑器回归、时间胶囊配额故障测试。42 项单元测试、Chromium 与 Firefox 全量发布回归各 11/11 套件通过；双引擎胶囊配额故障与 14.86 MiB 高纹理合成 JPEG 专项均通过。完整验收状态及未通过门槛详见 [RC.4 验收报告](docs/QA-V3.0-rc.4.md) 和 [发布检查清单](docs/RELEASE-CHECKLIST.md)。V3.1 精简项目已逐套通过 Chromium 40 项单元测试及九组浏览器回归；Firefox/WebKit 与真机仍待复验，见 [V3.1 QA](docs/QA-V3.1-rc.1.md)。复验 RC.3 多宽度布局与 RC.2 压力专项通过。V3.0.0 沿用已验收的 RC.4 静态壳标识（运行时代码未改变），避免无必要的缓存切换。后续兼容性及独立安全验证继续跟踪。
 
 ## 第三方依赖、隐私与限制
 

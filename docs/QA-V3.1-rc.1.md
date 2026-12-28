@@ -12,5 +12,6 @@
 - 单元测试 40/40 通过（移除四项历史编辑器测试，新增两项退役记录与路由测试）。
 - 浏览器回归新增 verify-legacy.cjs 测试历史数据原文下载、异常数据保留、未改动存储、离线备份和窄屏；工作台验证四路、无失效导航、旧最近标识隐藏；离线壳验证 24 项及删除脚本。
 - Chromium 158.0.8127.0 专项通过：verify-legacy.cjs 旧记录原文下载、异常原文 TXT、离线恢复、不修改存储和 320px；verify-create.cjs 四路导航、旧最近标识隐藏、320/390/768/1365px 全站布局与离线往返；verify-offline.cjs 24 项静态壳、真实 150 DPI PNG、草稿恢复、年度总览键盘和更新等待。桌面与手机截图检查四入口完整、无裁切。初次系统 Chromium 启动失败，随后使用测试环境临时 Chromium 包恢复（未添加项目依赖）。
-- 全量 Chromium 回归正在执行；Firefox/WebKit、真机及受保护远程预览尚未重跑。
+- Chromium 158 已完成 40 单元测试及九个浏览器套件的逐套实际验证（10/10；部分套件独立并行复验，串行一键运行仍在执行时已取得相同套件结果）。主编辑器真实 15 个图片导出回归、年度 12 张 ZIP/12 页 PDF/6 张拼版打印、旧项目迁移；模板、离线、工作台、壁纸、年度记忆、12 张 24MP 照片压力、旧记录备份、胶囊均通过。Firefox/WebKit、真机及受保护远程预览尚未重跑。
+- PR #3 初始提交 6ff714fbcb6d3f01a1d6df78bc189a1b3806b1a5，GitHub clean/mergeable，Vercel [预览构建成功](https://vercel.com/miraardens-projects/calendarcard/GV7dS8UuPbMdhhRjonrJoLrCxPsk)；构建不代表线上交互验收。
 - 所有者授权功能精简，尚未授权此次正式生产合并，保持独立 PR；未执行任何删除用户数据或破坏性迁移。
