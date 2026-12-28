@@ -24,6 +24,7 @@
 - [x] Phone calendar wallpaper (Alpha.2).
 - [x] Annual memory posters with independent per-year storage (Alpha.3).
 - [x] Portable annual memory backup/import (Alpha.4).
-- [ ] Multiple habits.
+- [x] Monthly multi-habit tracker (Alpha.5).
+- [ ] Carry habit names into next month without copying completion history; cross-month trends only after usability review.
 - [ ] Stress-test all 12 high-resolution memory photos, storage failures, and real mobile devices.
 - [ ] Evaluate a private time capsule format and explicit export/backup.

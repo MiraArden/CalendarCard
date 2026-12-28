@@ -248,3 +248,13 @@ test('memory JPEG header bounds dimensions before image decoding',()=>{
  assert.equal(ctx.memoryJpegDimensions(jpeg).width,800);assert.equal(ctx.memoryJpegDimensions(jpeg).height,1200);
  assert.equal(ctx.memoryJpegDimensions(jpeg.slice(0,8)),null);assert.equal(ctx.memoryJpegDimensions(Uint8Array.from([255,216,255,218])),null);
 });
+
+vm.runInContext(fs.readFileSync(path.join(root,'habits.js'),'utf8'),ctx);
+test('monthly habits validate month length, leap years, bounds, and independent habits',()=>{
+ assert.equal(ctx.habitDays('2028-02'),29);assert.equal(ctx.habitDays('2027-02'),28);assert.equal(ctx.habitDays('2026-04'),30);assert.equal(ctx.habitDays('2100-01'),0);
+ const p=ctx.blankHabits('2028-02');p.habits.push(ctx.newHabit('运动',29));p.habits[0].done[0]=true;assert.equal(p.habits[1].done[0],false);assert.equal(ctx.validHabits(p),true);assert.equal(ctx.validHabits({...p,period:'2027-02'}),false);
+ p.habits.push(ctx.newHabit('x',29),ctx.newHabit('y',29),ctx.newHabit('z',29),ctx.newHabit('overflow',29));assert.equal(ctx.validHabits(p),false);
+});
+test('habit count and longest streak handle gaps and trailing completion',()=>{
+ const h={name:'read',done:[true,true,false,true,true,true,false,true]};assert.equal(ctx.habitStats(h).count,6);assert.equal(ctx.habitStats(h).longest,3);
+});

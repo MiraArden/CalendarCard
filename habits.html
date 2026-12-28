@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#c9a96e"><title>月度习惯 · CalendarCard</title><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="time.css"></head>
+<body class="habit-page"><header><a href="./" class="brand">CalendarCard</a><nav class="creative-nav"><a href="time.html">100 天挑战</a><a href="memory.html">年度记忆</a><a href="wallpaper.html">手机壁纸</a><a href="./">日历编辑器</a></nav></header>
+<main><section class="settings" aria-labelledby="title"><h1 id="title">月度习惯</h1><p class="intro">每天的一小步，都值得记录。</p>
+<label for="habit-period">月份</label><input type="month" id="habit-period" min="2000-01" max="2099-12">
+<label for="habit-title">卡片标题</label><input id="habit-title" maxlength="28">
+<label for="habit-theme">风格</label><select id="habit-theme"><option value="linen">亚麻米白</option><option value="forest">森林日记</option><option value="blue">海盐蓝调</option></select>
+<label for="habit-select">当前习惯</label><select id="habit-select"></select>
+<label for="habit-name">习惯名称</label><input id="habit-name" maxlength="20">
+<div class="actions"><button id="habit-add" type="button">新增习惯</button><button id="habit-remove" type="button">删除当前习惯</button></div>
+<div class="progress"><div class="progress-row"><strong id="habit-count"></strong><span id="habit-all"></span></div><progress id="habit-progress" aria-label="当前习惯进度" value="0" max="31"></progress></div>
+<div id="habit-days" aria-label="每日习惯打卡"></div><p class="wall-help">点击日期打卡或取消。每月可独立设置 1–5 项习惯。</p>
+<button id="habit-export" type="button" class="primary">导出 PNG · 1800 × 2400</button>
+<div class="actions"><button id="habit-save" type="button">保存习惯 JSON</button><button id="habit-open" type="button">导入 JSON</button></div><input id="habit-file" type="file" accept=".json,application/json" hidden>
+<p id="habit-status" role="status"></p><p id="offline-status" role="status"></p></section>
+<section class="preview" aria-label="月度习惯海报预览"><div class="card-shell memory-frame"><canvas id="habit-canvas" width="1200" height="1600" role="img" aria-label="月度习惯海报"></canvas></div><p class="preview-note">完整月度记录将一起导出，打卡在左侧编辑。</p></section></main><script src="habits.js"></script><script src="pwa.js"></script></body></html>

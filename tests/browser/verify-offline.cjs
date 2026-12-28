@@ -2,14 +2,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=r
 const {chromium}=require('playwright'),sharp=require('sharp');
 const root=path.resolve(__dirname,'../..');
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
-const files=new Set(['index.html','studio.css','studio.js','workspace.js','design.js','annual.js','templates.js','pwa.js','sw.js','manifest.webmanifest','icon.svg','vendor/html2canvas.min.js','time.html','time.css','time.js','wallpaper.html','wallpaper.js','memory.html','memory.js']);
+const files=new Set(['index.html','studio.css','studio.js','workspace.js','design.js','annual.js','templates.js','pwa.js','sw.js','manifest.webmanifest','icon.svg','vendor/html2canvas.min.js','time.html','time.css','time.js','wallpaper.html','wallpaper.js','memory.html','memory.js','habits.html','habits.js']);
 let testUpdate=false;
 const server=http.createServer(async(req,res)=>{
  const name=req.url==='/'?'index.html':req.url.slice(1);
  if(name==='uncached-test'){res.end('not cached');return;}
  if(!files.has(name)){res.writeHead(404);res.end();return;}
  res.setHeader('Content-Type',types[path.extname(name)]||'text/plain');res.setHeader('Cache-Control','no-store');
- let content=await fs.readFile(path.join(root,name));if(name==='sw.js'&&testUpdate)content=content.toString().replace("v3.0.0-alpha.4","v3.0.0-alpha.4-test-update");
+ let content=await fs.readFile(path.join(root,name));if(name==='sw.js'&&testUpdate)content=content.toString().replace("v3.0.0-alpha.5","v3.0.0-alpha.5-test-update");
  res.end(content);
 });
 (async()=>{
@@ -25,7 +25,7 @@ const server=http.createServer(async(req,res)=>{
  await page.locator('#c-bg').evaluate(e=>{e.value='#226644';e.dispatchEvent(new Event('input',{bubbles:true}));});
  await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='草稿已保存');
  const cached=await page.evaluate(async()=>{const names=await caches.keys();const cache=await caches.open(names.find(n=>n.startsWith('calendarcard-shell:')));return (await cache.keys()).map(r=>new URL(r.url).pathname);});
- assert.equal(cached.length,18);assert.ok(cached.includes('/templates.js')&&!cached.some(n=>n.includes('analytics')||n.includes('uncached-test')));
+ assert.equal(cached.length,20);assert.ok(cached.includes('/templates.js')&&!cached.some(n=>n.includes('analytics')||n.includes('uncached-test')));
  await page.evaluate(()=>fetch('/uncached-test'));
  await context.setOffline(true);await page.reload();await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已恢复本机草稿');assert.equal(await page.locator('#c-bg').inputValue(),'#226644');assert.equal(await page.locator('#s-year').inputValue(),'2028');
  await page.waitForFunction(()=>document.querySelector('#offline-status').textContent.includes('离线模式'));

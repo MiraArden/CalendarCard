@@ -16,3 +16,5 @@
 - V3.0 Alpha.2 pushed: remote 8be3406, Vercel success. Alpha.3 annual memory posters: 31 unit tests; full main, memory, offline, wallpaper and challenge Chromium regressions passed. See QA-V3.0-alpha.3. Next: portable memory backup, multiple habits and time capsule.
 
 - V3.0 Alpha.3 pushed: remote 50d9aa7, Vercel success. Alpha.4 memory JSON backup/import implemented; strict field and JPEG-header checks, safe per-year replacement, 33 unit tests and targeted real browser checks including twelve-photo backup. Next: multi-habit tracker.
+
+- V3.0 Alpha.4 pushed: remote 64d6a8e, Vercel success. Alpha.5 monthly multi-habit tracker implemented: 35 unit tests, browser PNG/JSON, leap month, quota failure, narrow and offline checks; see QA-V3.0-alpha.5. Next: time capsule, unified creative navigation and release QA.
