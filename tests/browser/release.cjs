@@ -8,7 +8,7 @@ const probe=spawnSync(process.execPath,['-e',"require('./browser-engine.cjs').la
 if(probe.status!==0||probe.error){console.error('RELEASE BLOCKED: browser unavailable; no browser tests were run.');process.exit(1);}
 const suites=[
  ['unit',['--test',path.join(__dirname,'../studio.test.cjs')]],
- ...['verify.cjs','verify-templates.cjs','verify-offline.cjs','verify-create.cjs','verify-time.cjs','verify-wallpaper.cjs','verify-memory.cjs','verify-habits.cjs','verify-capsule.cjs'].map(f=>[f,[path.join(__dirname,f)]])
+ ...['verify.cjs','verify-templates.cjs','verify-offline.cjs','verify-create.cjs','verify-time.cjs','verify-wallpaper.cjs','verify-memory.cjs','verify-memory-stress.cjs','verify-habits.cjs','verify-capsule.cjs'].map(f=>[f,[path.join(__dirname,f)]])
 ];
 let failures=0;const results=[];
 for(const [name,args] of suites){

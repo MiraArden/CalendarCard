@@ -28,7 +28,8 @@
 - [x] Monthly multi-habit tracker (Alpha.5).
 - [x] Carry habit names into next month without copying completion history (Beta.2).
 - [ ] Cross-month trends only after usability review.
-- [ ] Stress-test all 12 high-resolution memory photos, storage failures, and real mobile devices.
+- [x] Twelve 24MP synthetic JPEG uploads, actual 2400×3200 PNG/backup, coalesced writes, simulated quota/failed import/reload recovery on Chromium and Firefox (RC.2).
+- [ ] Stress-test detailed near-limit source files and physical mobile devices, actual storage quota behavior.
 - [x] Local encrypted text capsule and authenticated ciphertext backup/import (Alpha.6).
 - [x] Unified creative workspace and navigation with six offline routes (Beta.1).
 - [x] Firefox 146 workbench, habits and time capsule targeted regression (origin unreachable, not full device-offline).

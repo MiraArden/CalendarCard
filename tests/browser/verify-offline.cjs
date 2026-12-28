@@ -10,7 +10,7 @@ const server=http.createServer(async(req,res)=>{if(originUnavailable){req.socket
  if(name==='uncached-test'){res.end('not cached');return;}
  if(!files.has(name)){res.writeHead(404);res.end();return;}
  res.setHeader('Content-Type',types[path.extname(name)]||'text/plain');res.setHeader('Cache-Control','no-store');
- let content=await fs.readFile(path.join(root,name));if(name==='sw.js'&&testUpdate)content=content.toString().replace("v3.0.0-beta.2","v3.0.0-beta.2-test-update");
+ let content=await fs.readFile(path.join(root,name));if(name==='sw.js'&&testUpdate)content=content.toString().replace(/(const SHELL_VERSION=')([^']+)(';)/,'$1$2-test-update$3');
  res.end(content);
 });
 (async()=>{

@@ -2,16 +2,16 @@
 
 将照片、颜色和日历组合成可以打印、收藏与分享的个性化作品。CalendarCard 是无需注册或构建的轻量级纯前端编辑器，保留米白与香槟金的视觉风格。
 
-[正式站点](https://calendarcard.vercel.app/) · [V3.0 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-rc.1.md) · [发布检查](docs/RELEASE-CHECKLIST.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
+[正式站点](https://calendarcard.vercel.app/) · [V3.0 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-rc.2.md) · [发布检查](docs/RELEASE-CHECKLIST.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
 
-> 当前开发版本：**V3.0 RC.1**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
+> 当前开发版本：**V3.0 RC.2**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
 
 ## 核心功能
 
 - **创作工作台（V3.0 Beta.1）**：六类创作入口，按设计收藏和记录成长分组；最近打开的编辑器快捷入口、统一导航、手机布局和离线访问。
 - **时间胶囊（V3.0 Alpha.6）**：写给未来的信、约定开启日期、浏览器本机口令加密、密文 JSON 备份与验证恢复。
 - **月度习惯（V3.0 Alpha.5）**：每月独立 1–5 项习惯，公历打卡、单项/总完成次数、最长连续天数、三套风格、PNG 和 JSON；Beta.2 支持跨月续用习惯。
-- **年度记忆海报（V3.0 Alpha.3）**：按年份独立保存 12 个月代表照片与文字，三套风格、点击月份编辑、2400×3200 PNG，Alpha.4 新增可编辑 JSON 备份。
+- **年度记忆海报（V3.0 Alpha.3）**：按年份独立保存 12 个月代表照片与文字，三套风格、点击月份编辑、2400×3200 PNG，Alpha.4 新增可编辑 JSON 备份；RC.2 优化多图草稿写入、备份和导出。
 - **手机日历壁纸（V3.0 Alpha.2）**：三种精确像素尺寸、四套渐变、照片裁剪、年月及周起始日、锁屏时钟参考区和本地 PNG 导出。
 - **100 天挑战卡（V3.0 Alpha）**：独立时间创作页面，每日打卡、进度、三套视觉风格、本机独立保存、JSON 备份与高清 PNG。
 - **全年作品库**：命名、新建、复制、重命名、删除最多 20 套本机全年作品，独立保存；旧 V2.0 全年草稿自动迁移。
@@ -63,6 +63,8 @@ python -m http.server 8000
 从主编辑器「年度记忆」或时间创作页面导航进入。选择 2000–2099 年，为每月添加代表照片及最多 22 字符的文字，设置标题（28 字符）与亚麻、森林、海盐配色；点击海报月份或选择下拉框编辑。照片支持 JPEG/PNG/WebP，原始文件不超过 15 MiB、解码不超过 4000 万像素；缩小至长边最多 1200 像素并转换为 JPEG（最多 2 MiB），透明背景填白，居中裁剪。每年独立保存于本机 IndexedDB，照片无需上传，刷新和离线可以恢复。删除照片需确认，保留当月文字。导出 2400×3200 PNG，选中边框不进入成品，不含精确 DPI 元数据。
 
 请等待「本机已保存」后离开。浏览器清理站点数据、使用其他域名或设备、存储驱逐可能令编辑稿丢失。选择「保存记忆 JSON」备份当前年份的标题、风格、12 月文字及压缩照片；文件上限 34 MiB，未加密。导入时先验证版本、字段、JPEG 尺寸与解码，再整体写入对应年份；同年份覆盖前确认，取消、格式错误或写入失败保留原稿。跨年份导入后进入目标年份。没有多标签页合并，照片压缩稿不是原始照片的备份，建议同时保留原图、JSON 和 PNG。
+
+RC.2：快速连续编辑时仅保留最新待写入草稿；年度照片按顺序读取与备份，PNG 生成期间锁定操作、结束后释放临时画布。JPEG 上传在解码前检查像素尺寸，已有年度照片也会检查 JPEG 头及缩小后尺寸。保存失败仍可导出内存中的 JSON/PNG，并提示未保存；切换年度需确认，失败的导入不替换原稿。数据库与 JSON 格式不变。
 
 ### 月度习惯（V3.0 Alpha.5）
 
@@ -192,11 +194,11 @@ npm --prefix tests/browser run install-browser
 npm --prefix tests/browser run test:release
 ```
 
-全量发布回归包含 40 项单元测试及九组真实浏览器测试。默认 Chromium；在测试目录运行 `npx playwright install firefox` 或 `npx playwright install webkit` 后，可从仓库根目录运行 `CALENDAR_BROWSER=firefox npm --prefix tests/browser run test:release`（PowerShell 使用 `$env:CALENDAR_BROWSER = "firefox"` 后执行 npm 命令）。WebKit 同理。浏览器启动失败会终止回归，任何套件失败均返回非零状态；不自动切换浏览器。Firefox/WebKit 离线用例通过断开测试源站 HTTP 连接验证缓存，不等同于全设备断网。
+全量发布回归包含 41 项单元测试及十组真实浏览器测试。默认 Chromium；在测试目录运行 `npx playwright install firefox` 或 `npx playwright install webkit` 后，可从仓库根目录运行 `CALENDAR_BROWSER=firefox npm --prefix tests/browser run test:release`（PowerShell 使用 `$env:CALENDAR_BROWSER = "firefox"` 后执行 npm 命令）。WebKit 同理。浏览器启动失败会终止回归，任何套件失败均返回非零状态；不自动切换浏览器。Firefox/WebKit 离线用例通过断开测试源站 HTTP 连接验证缓存，不等同于全设备断网。
 
-独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；月度习惯：`node tests/browser/verify-habits.cjs`；时间胶囊：`node tests/browser/verify-capsule.cjs`；工作台：`node tests/browser/verify-create.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
+年度记忆压力专项：`node tests/browser/verify-memory-stress.cjs`。独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；月度习惯：`node tests/browser/verify-habits.cjs`；时间胶囊：`node tests/browser/verify-capsule.cjs`；工作台：`node tests/browser/verify-create.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
 
-本轮本地验收：**40 项单元测试；Chromium 与 Firefox 全量发布回归各 10/10 套件通过**。覆盖主编辑器 PNG/DPI、全年 ZIP/PDF 与打印拼版、模板、离线缓存、工作台及五类独立创作工具。WebKit 因本地系统依赖缺失未启动，不计为通过；远程预览、实际 Safari、真机安装及字体差异仍须人工验收。详见 [RC.1 验收报告](docs/QA-V3.0-rc.1.md) 与 [发布检查清单](docs/RELEASE-CHECKLIST.md)。本轮仅变更测试及文档，应用运行代码和 Service Worker 壳版本仍为 Beta.2。
+本轮本地验收：**41 项单元测试；Chromium 与 Firefox 全量发布回归各 11/11 套件通过**。覆盖主编辑器 PNG/DPI、全年 ZIP/PDF 与打印拼版、模板、离线缓存、工作台及五类独立创作工具。WebKit 因本地系统依赖缺失未启动，不计为通过；远程预览、实际 Safari、真机安装及字体差异仍须人工验收。详见 [RC.2 验收报告](docs/QA-V3.0-rc.2.md) 与 [发布检查清单](docs/RELEASE-CHECKLIST.md)。本轮新增 12 张 2400 万像素合成 JPEG、快速编辑、配额故障与恢复专项；Service Worker 壳版本更新至 RC.2。
 
 ## 第三方依赖、隐私与限制
 
@@ -225,7 +227,8 @@ npm --prefix tests/browser run test:release
 | V3.0 Alpha.6 | 本机口令加密时间胶囊（已实现） |
 | V3.0 Beta.1 | 统一创作工作台及导航（已实现） |
 | V3.0 Beta.2 | 月度连续使用、Firefox 专项兼容性 |
-| V3.0 RC.1 | 全量多浏览器回归、离线资源覆盖检查与发布门槛（当前候选） |
+| V3.0 RC.1 | 全量多浏览器回归、离线资源覆盖检查与发布门槛 |
+| V3.0 RC.2 | 年度记忆高像素照片压力测试、合并写入、存储故障恢复（当前候选） |
 | V3.0 正式版 | 兼容性与发布验收（待后续实现） |
 
 每轮变更保留独立提交、测试记录及 [CHANGELOG](docs/CHANGELOG.md)；未完成的浏览器验收不标记为通过。

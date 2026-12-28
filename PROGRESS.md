@@ -26,3 +26,5 @@
 - V3.0 Beta.1 pushed: remote 57d2e5c, Vercel success. Beta.2 adds safe next-month carry and navigation, 39 unit tests, Chromium and targeted Firefox 146 browser tests (origin unavailable simulation). Next: RC release validation and remaining compatibility.
 
 - V3.0 Beta.2 pushed: remote 100a2ed, Vercel success. RC.1 implements test-only multi-engine full regression and offline shell integrity check; 40 unit tests, full Chromium and Firefox suites passed. WebKit startup blocked by missing host libraries. See QA-V3.0-rc.1 and RELEASE-CHECKLIST; production main unchanged.
+
+- V3.0 RC.1 pushed: remote bff7f28, Vercel success. RC.2 improves annual memory photo handling and write queue; 41 unit tests and Chromium/Firefox full 11/11 each passed, including both stress tests. Cache shell updated; database and portable formats unchanged. See QA-V3.0-rc.2.

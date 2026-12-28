@@ -303,3 +303,14 @@ test('offline shell contains each local page dependency and no duplicate or non-
  }
  assert.ok(!assets.some(a=>/analytics|insights|json|photo|backup/.test(a)));
 });
+
+test('memory autosave keeps at most one active write and newest pending snapshot; reports latest result',async()=>{
+ const writes=[],results=[];let finish;
+ const enqueue=ctx.memorySaveQueue(p=>{writes.push(p);return new Promise((resolve,reject)=>{finish={resolve,reject};});},e=>results.push(e?.message||'saved'));
+ const first=enqueue('first');await Promise.resolve();assert.deepEqual(writes,['first']);
+ for(let i=0;i<30;i++)assert.equal(enqueue('edit '+i),first);
+ finish.reject(Error('old failed'));await new Promise(setImmediate);assert.deepEqual(writes,['first','edit 29']);assert.deepEqual(results,[]);
+ finish.resolve();await first;assert.deepEqual(results,['saved']);
+ const last=enqueue('last');await Promise.resolve();finish.reject(Error('quota'));await last;assert.deepEqual(results,['saved','quota']);
+ const retry=enqueue('retry');await Promise.resolve();finish.resolve();await retry;assert.deepEqual(results,['saved','quota','saved']);
+});
