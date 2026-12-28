@@ -29,8 +29,9 @@
 - [x] Carry habit names into next month without copying completion history (Beta.2).
 - [ ] Cross-month trends only after usability review.
 - [x] Twelve 24MP synthetic JPEG uploads, actual 2400×3200 PNG/backup, coalesced writes, simulated quota/failed import/reload recovery on Chromium and Firefox (RC.2).
-- [ ] Stress-test detailed near-limit source files and physical mobile devices, actual storage quota behavior.
-- [x] Local encrypted text capsule and authenticated ciphertext backup/import (Alpha.6).
+- [x] 24MP 14.86 MiB seeded high-entropy synthetic JPEG; oversized rejection, backup recovery and export (RC.4).
+- [ ] Real camera near-limit images, physical mobile devices and actual storage quota behavior.
+- [x] Local encrypted text capsule and authenticated ciphertext backup/import (Alpha.6); simulated storage failure retains old ciphertext and unsealed draft (RC.4).
 - [x] Unified creative workspace and navigation with six offline routes (Beta.1).
 - [x] Firefox 146 workbench, habits and time capsule targeted regression (origin unreachable, not full device-offline).
 - [x] Full Chromium and Firefox release matrix and offline shell integrity guard (RC.1).
@@ -39,4 +40,5 @@
 - [x] Chromium and Firefox all seven pages at 320/390/768/1365px, navigation and cached reload (RC.3).
 - [ ] WebKit Linux runtime dependencies; physical Safari/iOS/Android, PWA install and offline, authenticated remote preview, real fonts.
 - [ ] Independent security review before sensitive use.
-- [ ] Owner approval before production release.
+- [x] Correct calendar lunar conversion against HKO source, all 3,652 supported dates, festival and leap month boundaries (RC.4).
+- [x] Owner explicitly granted conditional production release on 2026-12-28; remaining release gates still mandatory.

@@ -2,9 +2,9 @@
 
 将照片、颜色和日历组合成可以打印、收藏与分享的个性化作品。CalendarCard 是无需注册或构建的轻量级纯前端编辑器，保留米白与香槟金的视觉风格。
 
-[正式站点](https://calendarcard.vercel.app/) · [V3.0 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-rc.3.md) · [发布检查](docs/RELEASE-CHECKLIST.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
+[正式站点](https://calendarcard.vercel.app/) · [V3.0 开发 PR](https://github.com/MiraArden/CalendarCard/pull/2) · [版本记录](docs/CHANGELOG.md) · [本轮验收报告](docs/QA-V3.0-rc.4.md) · [发布检查](docs/RELEASE-CHECKLIST.md) · [开发路线图](ROADMAP.md) · [待办](BACKLOG.md)
 
-> 当前开发版本：**V3.0 RC.3**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
+> 当前开发版本：**V3.0 RC.4**（PR 预览分支，未合并至 main）。预览受 Vercel 登录保护；正式站点是否更新以合并和生产部署为准。
 
 ## 核心功能
 
@@ -194,17 +194,17 @@ npm --prefix tests/browser run install-browser
 npm --prefix tests/browser run test:release
 ```
 
-全量发布回归包含 41 项单元测试及十组真实浏览器测试。默认 Chromium；在测试目录运行 `npx playwright install firefox` 或 `npx playwright install webkit` 后，可从仓库根目录运行 `CALENDAR_BROWSER=firefox npm --prefix tests/browser run test:release`（PowerShell 使用 `$env:CALENDAR_BROWSER = "firefox"` 后执行 npm 命令）。WebKit 同理。浏览器启动失败会终止回归，任何套件失败均返回非零状态；不自动切换浏览器。Firefox/WebKit 离线用例通过断开测试源站 HTTP 连接验证缓存，不等同于全设备断网。
+全量发布回归包含 42 项单元测试及十组真实浏览器测试。默认 Chromium；在测试目录运行 `npx playwright install firefox` 或 `npx playwright install webkit` 后，可从仓库根目录运行 `CALENDAR_BROWSER=firefox npm --prefix tests/browser run test:release`（PowerShell 使用 `$env:CALENDAR_BROWSER = "firefox"` 后执行 npm 命令）。WebKit 同理。浏览器启动失败会终止回归，任何套件失败均返回非零状态；不自动切换浏览器。Firefox/WebKit 离线用例通过断开测试源站 HTTP 连接验证缓存，不等同于全设备断网。
 
 年度记忆压力专项：`node tests/browser/verify-memory-stress.cjs`。独立便携模板回归：`node tests/browser/verify-templates.cjs`；离线、更新等待与键盘回归：`node tests/browser/verify-offline.cjs`；挑战卡：`node tests/browser/verify-time.cjs`；壁纸：`node tests/browser/verify-wallpaper.cjs`；年度记忆：`node tests/browser/verify-memory.cjs`；月度习惯：`node tests/browser/verify-habits.cjs`；时间胶囊：`node tests/browser/verify-capsule.cjs`；工作台：`node tests/browser/verify-create.cjs`。如已有可执行 Chromium，可设置环境变量 `CALENDAR_CHROMIUM_PATH` 指向其绝对路径，再运行最后一条命令。例如 PowerShell：`$env:CALENDAR_CHROMIUM_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`。测试会启动临时本地 HTTP 服务，仅使用内置渐变及合成照片，不访问用户文件。对比三处背景像素、PNG 实际分辨率与 DPI。外部字体及 Analytics 被隔离，避免网络状态干扰测试。
 
-本轮本地验收：**41 项单元测试；Chromium 与 Firefox 全量发布回归各 11/11 套件通过**。覆盖主编辑器 PNG/DPI、全年 ZIP/PDF 与打印拼版、模板、离线缓存、工作台及五类独立创作工具。WebKit 因本地系统依赖缺失未启动，不计为通过；远程预览、实际 Safari、真机安装及字体差异仍须人工验收。详见 [RC.3 验收报告](docs/QA-V3.0-rc.3.md) 与 [发布检查清单](docs/RELEASE-CHECKLIST.md)。RC.2 年度记忆压力专项保留；RC.3 新增 320/390/768/1365px 全站七页布局检查，以及 320px 视口的单日打卡触控/键盘同步验收。Service Worker 壳版本更新至 RC.3。
+本轮 RC.4 校正 2026—2035 年农历转换，依据[香港天文台公历与农历对照表](https://www.hko.gov.hk/en/gts/time/conversion1_text.htm)，逐日核对 3,652 个日期，补充节日、闰月与真实编辑器回归、时间胶囊配额故障测试。42 项单元测试、Chromium 与 Firefox 全量发布回归各 11/11 套件通过；双引擎胶囊配额故障与 14.86 MiB 高纹理合成 JPEG 专项均通过。完整验收状态及未通过门槛详见 [RC.4 验收报告](docs/QA-V3.0-rc.4.md) 和 [发布检查清单](docs/RELEASE-CHECKLIST.md)。复验 RC.3 多宽度布局与 RC.2 压力专项通过。Service Worker 壳升级至 RC.4；正式发布仍须满足清单。
 
 ## 第三方依赖、隐私与限制
 
 - html2canvas 1.4.1（MIT）：来源 [npm](https://www.npmjs.com/package/html2canvas)，保留原许可证；原版 min.js SHA-256 为 `e87e550794322e574a1fda0c1549a3c70dae5a93d9113417a429016838eab8cb`。
 - 照片在浏览器内读取、编辑、导出和草稿保存，不引入照片上传服务器。草稿数据位于本机而非加密云端；同域名脚本及共享浏览器用户可能读取。原项目 Vercel Analytics 与外部字体请求仍保留；本地测试不使用真实分析服务。
-- 农历源数据未完整核验，2031 年含近似数据；不得作为法定节假日/调休依据。
+- 农历转换支持编辑器的 2026—2035 年，已逐日对照香港天文台公开资料；远期历表可能修订。传统节日仅供参考，不是法定节假日或调休依据。
 - Vercel Preview 实际页面、生产环境、真机 Safari/Firefox、远程字体仍需上线前验收。
 
 ## 后续路线
@@ -229,7 +229,8 @@ npm --prefix tests/browser run test:release
 | V3.0 Beta.2 | 月度连续使用、Firefox 专项兼容性 |
 | V3.0 RC.1 | 全量多浏览器回归、离线资源覆盖检查与发布门槛 |
 | V3.0 RC.2 | 年度记忆高像素照片压力测试、合并写入、存储故障恢复 |
-| V3.0 RC.3 | 大尺寸单日打卡交互、移动表单、全站多宽度回归（当前候选） |
+| V3.0 RC.3 | 大尺寸单日打卡交互、移动表单、全站多宽度回归 |
+| V3.0 RC.4 | 农历数据核验、胶囊故障恢复、正式发布门槛（当前候选） |
 | V3.0 正式版 | 兼容性与发布验收（待后续实现） |
 
 每轮变更保留独立提交、测试记录及 [CHANGELOG](docs/CHANGELOG.md)；未完成的浏览器验收不标记为通过。

@@ -30,3 +30,5 @@
 - V3.0 RC.1 pushed: remote bff7f28, Vercel success. RC.2 improves annual memory photo handling and write queue; 41 unit tests and Chromium/Firefox full 11/11 each passed, including both stress tests. Cache shell updated; database and portable formats unchanged. See QA-V3.0-rc.2.
 
 - V3.0 RC.2 pushed: remote 02274f2, Vercel success. RC.3 adds a full-size single-day check-in alternative, mobile form sizing and four-width layout regression for every editor and hub. 41 unit tests and full Chromium/Firefox 11/11 each passed; targeted challenge and four-width layout verified. WebKit still missing system libraries. See QA-V3.0-rc.3.
+
+- V3.0 RC.3 remote 3774a8a; RC.4 corrects all 3,652 lunar dates (HKO), adds capsule quota fault injection and 24MP 14.86 MiB high-texture synthetic photo tests. 42/42 units, both release matrices 11/11 and extra photo test passed. Owner conditionally authorized release on 2026-12-28; no merge/tag until all gates pass. Main baseline aeb17955335485b5614d4b0d931faf17ed6ec366. See QA-V3.0-rc.4 and RELEASE-CHECKLIST.

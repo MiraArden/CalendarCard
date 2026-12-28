@@ -59,6 +59,15 @@ async function compareExport(page,name,dpi=150,dimensions=[900,600]) {
   await page.route('**/_vercel/insights/script.js',route=>route.fulfill({body:'',contentType:'application/javascript'}));
   await page.goto('http://127.0.0.1:'+server.address().port);
   await page.locator('#preview-meta').waitFor();
+  // HKO-corrected 2034 Lunar New Year and 2035 Mid-Autumn are rendered in the actual card.
+  const lunarBefore=await page.evaluate(()=>({year:S.year,month:S.month,annotation:S.calAnnotation}));
+  await page.locator('#tab-top').click();
+  await page.locator('#s-year').selectOption('2034');await page.locator('#s-month').selectOption('2');
+  await page.locator('#ann-lun').evaluate(e=>{e.checked=true;e.dispatchEvent(new Event('change',{bubbles:true}));});assert.match(await page.locator('#card .cd').filter({hasText:/^19春节$/}).textContent(),/春节/);
+  await page.locator('#s-year').selectOption('2035');await page.locator('#s-month').selectOption('9');assert.ok((await page.locator('#card').textContent()).includes('中秋节'));
+  await page.locator('#s-year').selectOption(String(lunarBefore.year));await page.locator('#s-month').selectOption(String(lunarBefore.month));await page.locator('input[name=cal-ann][value='+lunarBefore.annotation+']').evaluate(e=>{e.checked=true;e.dispatchEvent(new Event('change',{bubbles:true}));});
+  console.log('PASS: corrected lunar/festival labels in the actual 2034/2035 calendar');
+
   await page.locator('#tab-left').click();
   for(let i=0;i<5;i++){
     await page.locator('#gallery button').nth(i).click();

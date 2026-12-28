@@ -17,6 +17,7 @@
 | V3.0 RC.1 | One-command full regression, offline shell integrity, release checklist | Implemented; Chromium/Firefox verified; WebKit and real-device QA pending |
 | V3.0 RC.2 | Annual memory photo pressure, bounded writes and recovery | Implemented; Chromium/Firefox full 11/11 each |
 | V3.0 RC.3 | Accessible single-day check-in and responsive form/layout regression | Implemented; Chromium/Firefox full 11/11 each; WebKit runtime and real devices pending |
+| V3.0 RC.4 | Correct verified lunar conversion for 2026–2035; capsule storage failure checks | 42 unit tests; Chromium/Firefox 11/11 each; near-limit synthetic photo tests passed; remaining gates in release checklist |
 | V3.0 | Personal time creation: release QA and compatibility | In progress, split into testable increments |
 
-Keep the product local-first and useful without accounts. Avoid feature scope expansion for its own sake. Release-ready means actual tests, clear limitations, updated docs, verified PR and deployment; production merge requires owner approval.
+Keep the product local-first and useful without accounts. Avoid feature scope expansion for its own sake. Release-ready means actual tests, clear limitations, updated docs, verified PR and deployment; owner granted conditional production release on 2026-12-28; merge only after all release gates pass.

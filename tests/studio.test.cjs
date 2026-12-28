@@ -314,3 +314,28 @@ test('memory autosave keeps at most one active write and newest pending snapshot
  const last=enqueue('last');await Promise.resolve();finish.reject(Error('quota'));await last;assert.deepEqual(results,['saved','quota']);
  const retry=enqueue('retry');await Promise.resolve();finish.resolve();await retry;assert.deepEqual(results,['saved','quota','saved']);
 });
+
+test('all supported 2026–2035 civil dates agree with HKO lunar month boundaries and Qingming',()=>{
+ const lunar=vm.createContext({Date});
+ const start=html.indexOf('const LUNAR_DAYS='),end=html.indexOf('/* ═════════',start);
+ vm.runInContext(html.slice(start,end),lunar);
+ const source=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/hko-month-starts.json'),'utf8'));
+ const starts=source.monthStarts.map(x=>({...x,ms:Date.parse(x.date+'T00:00:00Z')}));
+ let i=0,checked=0;
+ for(let t=Date.UTC(2026,0,1);t<Date.UTC(2036,0,1);t+=86400000){
+  while(i+1<starts.length&&starts[i+1].ms<=t)i++;
+  const d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth()+1,day=d.getUTCDate(),p=starts[i],actual=lunar.getLunarDate(y,m,day);
+  assert.ok(actual,d.toISOString());
+  assert.equal(actual.month,p.month,d.toISOString());assert.equal(actual.day,(t-p.ms)/86400000+1,d.toISOString());assert.equal(actual.isLeap,p.isLeap,d.toISOString());
+  if(m===4&&day===source.qingming[y])assert.equal(lunar.getSpecialDay(y,m,day,actual)[0],'清明节');
+  if(!actual.isLeap&&actual.month===1&&actual.day===1){
+   assert.equal(lunar.getSpecialDay(y,m,day,actual)[0],'春节');
+   const prev=new Date(t-86400000);const py=prev.getUTCFullYear(),pm=prev.getUTCMonth()+1,pd=prev.getUTCDate();assert.equal(lunar.getSpecialDay(py,pm,pd,lunar.getLunarDate(py,pm,pd))[0],'除夕');
+  }
+  if(actual.isLeap&&actual.month===5&&actual.day===5)assert.equal(lunar.getSpecialDay(y,m,day,actual),null);
+  checked++;
+ }
+ assert.equal(checked,3652);
+ assert.equal(lunar.getLunarDate(2033,12,22).isLeap,true);
+ assert.equal(lunar.getLunarDate(2031,4,22).isLeap,true);
+});

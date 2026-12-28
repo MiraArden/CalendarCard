@@ -4,7 +4,8 @@
   "scripts": {
     "install-browser": "playwright install chromium",
     "test": "node verify.cjs",
-    "test:release": "node release.cjs"
+    "test:release": "node release.cjs",
+    "test:memory-limit": "node verify-memory-limit.cjs"
   },
   "devDependencies": {
     "playwright": "1.58.2",
